@@ -2,25 +2,27 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Box, Card, CardActionArea, CardContent, Chip, Stack, Typography } from '@mui/material';
+import {
+  AvatarGroup,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  IconButton,
+  Stack,
+  Typography,
+} from '@mui/material';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
-import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
+import BookmarkBorderRoundedIcon from '@mui/icons-material/BookmarkBorderRounded';
+import BookmarkRoundedIcon from '@mui/icons-material/BookmarkRounded';
 import { format } from 'date-fns';
 import { ActivityItem } from '@/core/api/types';
-import { resolveMediaUrl } from '@/core/api/apiClient';
+import { getEventTags, resolveEventCoverUrl } from '@/core/api/apiClient';
+import { useBookmarks } from '@/core/store/bookmarksStore';
 import { useThemeMode } from '@/theme/ThemeModeProvider';
 import { UserAvatar } from './UserAvatar';
-
-const CATEGORY_SURFACES: Record<string, { bg: string; accent: string }> = {
-  Backend: { bg: 'linear-gradient(135deg, #064E3B 0%, #059669 100%)', accent: '#A7F3D0' },
-  Frontend: { bg: 'linear-gradient(135deg, #0F766E 0%, #14B8A6 100%)', accent: '#CCFBF1' },
-  DevOps: { bg: 'linear-gradient(135deg, #1E3A34 0%, #15803D 100%)', accent: '#BBF7D0' },
-  'AI & ML': { bg: 'linear-gradient(135deg, #14532D 0%, #10B981 100%)', accent: '#D1FAE5' },
-  Data: { bg: 'linear-gradient(135deg, #065F46 0%, #0D9488 100%)', accent: '#99F6E4' },
-  Security: { bg: 'linear-gradient(135deg, #1C2E28 0%, #047857 100%)', accent: '#6EE7B7' },
-  Career: { bg: 'linear-gradient(135deg, #274C3E 0%, #16A34A 100%)', accent: '#DCFCE7' },
-};
 
 export function formatPrice(priceCents: number, currency = 'USD'): string {
   if (priceCents <= 0) return 'Free';
@@ -33,8 +35,10 @@ export function formatPrice(priceCents: number, currency = 'USD'): string {
 
 export function EventCard({ activity }: { activity: ActivityItem }) {
   const { tokens } = useThemeMode();
-  const palette = CATEGORY_SURFACES[activity.category] || CATEGORY_SURFACES.Backend;
-  const coverUrl = resolveMediaUrl(activity.coverImageUrl);
+  const { savedIds, toggleSave } = useBookmarks();
+  const isSaved = savedIds.includes(activity.id);
+  const coverUrl = resolveEventCoverUrl(activity.coverImageUrl, activity.category);
+  const tags = getEventTags(activity.category);
 
   return (
     <Card
@@ -48,134 +52,237 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
           boxShadow: tokens.shadowCardHover,
           borderColor: tokens.primary,
         },
+        '&:hover .event-card-photo': {
+          transform: 'scale(1.03)',
+        },
       }}
     >
-      <CardActionArea
-        component={Link}
-        href={`/activities/${activity.id}`}
-        sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'stretch' }}
-      >
-        <Box
-          sx={{
-            position: 'relative',
-            height: 156,
-            background: coverUrl ? `url(${coverUrl}) center/cover no-repeat` : palette.bg,
-            p: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
+      {/* Real Documentary Event Photography */}
+      <Box sx={{ position: 'relative', height: 196, overflow: 'hidden', bgcolor: '#0B1F17' }}>
+        <Link href={`/activities/${activity.id}`} style={{ display: 'block', height: '100%' }}>
+          <Box
+            component="img"
+            className="event-card-photo"
+            src={coverUrl}
+            alt={activity.title}
+            sx={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+              transition: 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          />
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(6,24,18,0.42) 0%, rgba(6,24,18,0.06) 45%, rgba(6,24,18,0.52) 100%)',
+            }}
+          />
+        </Link>
+
+        {/* Top-left Status & Price Badges */}
+        <Stack
+          direction="row"
+          spacing={0.85}
+          sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
         >
-          {coverUrl && (
-            <Box
+          {activity.isHost && (
+            <Chip
+              label="Hosting"
+              size="small"
               sx={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(180deg, rgba(6,30,22,0.35) 0%, rgba(6,30,22,0.65) 100%)',
+                bgcolor: tokens.primary,
+                color: '#FFFFFF',
+                fontWeight: 700,
+                height: 26,
               }}
             />
           )}
-
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ position: 'relative', zIndex: 1 }}>
+          {!activity.isHost && activity.isGoing && (
             <Chip
-              label={activity.category}
+              label="Going"
               size="small"
               sx={{
-                bgcolor: 'rgba(255,255,255,0.92)',
-                color: '#064E3B',
+                bgcolor: '#10B981',
+                color: '#042218',
                 fontWeight: 700,
+                height: 26,
               }}
             />
+          )}
+          {activity.isCancelled && (
             <Chip
-              className="tabular-nums"
-              label={formatPrice(activity.priceCents, activity.currency)}
+              label="Cancelled"
               size="small"
-              sx={{
-                bgcolor: activity.priceCents === 0 ? '#ECFDF5' : '#064E3B',
-                color: activity.priceCents === 0 ? '#047857' : '#FFFFFF',
-                border: '1px solid rgba(255,255,255,0.28)',
-                fontWeight: 700,
-              }}
+              sx={{ bgcolor: tokens.rose, color: '#FFFFFF', fontWeight: 700, height: 26 }}
             />
-          </Stack>
+          )}
+          {!activity.isCancelled && activity.isSoldOut && !activity.isGoing && (
+            <Chip
+              label={activity.isWaitlisted ? `Waitlist #${activity.waitlistPosition}` : 'Waitlist'}
+              size="small"
+              sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, height: 26 }}
+            />
+          )}
+          <Chip
+            className="tabular-nums"
+            label={formatPrice(activity.priceCents, activity.currency)}
+            size="small"
+            sx={{
+              bgcolor: activity.priceCents === 0 ? 'rgba(236, 253, 245, 0.94)' : '#F59E0B',
+              color: activity.priceCents === 0 ? '#065F46' : '#1F1400',
+              fontWeight: 800,
+              height: 26,
+            }}
+          />
+        </Stack>
 
-          <Stack direction="row" spacing={1} sx={{ position: 'relative', zIndex: 1 }}>
-            {activity.isCancelled && (
-              <Chip label="Cancelled" size="small" sx={{ bgcolor: tokens.rose, color: '#FFF' }} />
-            )}
-            {!activity.isCancelled && activity.isGoing && (
-              <Chip label="Attending" size="small" sx={{ bgcolor: '#10B981', color: '#042218' }} />
-            )}
-            {!activity.isCancelled && activity.isWaitlisted && (
-              <Chip
-                label={`Waitlist #${activity.waitlistPosition}`}
-                size="small"
-                sx={{ bgcolor: '#FEF3C7', color: '#92400E' }}
-              />
-            )}
-            {!activity.isCancelled && activity.isSoldOut && !activity.isGoing && !activity.isWaitlisted && (
-              <Chip label="Waitlist Open" size="small" sx={{ bgcolor: '#FEF3C7', color: '#92400E' }} />
-            )}
-          </Stack>
-        </Box>
+        {/* Top-right Bookmark Toggle */}
+        <IconButton
+          aria-label={isSaved ? 'Remove bookmark' : 'Save event'}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleSave(activity.id);
+          }}
+          size="small"
+          sx={{
+            position: 'absolute',
+            top: 10,
+            right: 10,
+            zIndex: 2,
+            bgcolor: 'rgba(10, 24, 18, 0.58)',
+            backdropFilter: 'blur(6px)',
+            color: isSaved ? '#34D399' : '#FFFFFF',
+            border: '1px solid rgba(255,255,255,0.2)',
+            '&:hover': { bgcolor: 'rgba(10, 24, 18, 0.8)' },
+          }}
+        >
+          {isSaved ? <BookmarkRoundedIcon fontSize="small" /> : <BookmarkBorderRoundedIcon fontSize="small" />}
+        </IconButton>
+      </Box>
 
-        <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5, p: 2.5 }}>
+      {/* Card Body */}
+      <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.35, p: 2.5 }}>
+        <Box>
+          <Chip
+            label={activity.category.toUpperCase()}
+            size="small"
+            sx={{
+              height: 22,
+              fontSize: '0.68rem',
+              letterSpacing: '0.06em',
+              bgcolor: tokens.primarySoft,
+              color: tokens.primaryDeep,
+              border: `1px solid ${tokens.primarySoftBorder}`,
+              mb: 1,
+            }}
+          />
           <Typography
+            component={Link}
+            href={`/activities/${activity.id}`}
             variant="h6"
             sx={{
-              fontSize: '1.05rem',
-              lineHeight: 1.32,
-              color: tokens.textPrimary,
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
+              textDecoration: 'none',
+              fontSize: '1.08rem',
+              lineHeight: 1.32,
+              color: tokens.textPrimary,
+              '&:hover': { color: tokens.primary },
             }}
           >
             {activity.title}
           </Typography>
+        </Box>
 
-          <Stack spacing={0.75} sx={{ color: tokens.textSecondary }}>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <CalendarTodayOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
-              <Typography variant="body2" fontWeight={500} className="tabular-nums">
-                {format(new Date(activity.date), 'EEE, MMM d · h:mm a')}
-              </Typography>
-            </Stack>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
-              <Typography variant="body2" noWrap>
-                {activity.city} — {activity.venue}
-              </Typography>
-            </Stack>
+        <Stack spacing={0.65} sx={{ color: tokens.textSecondary }}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <CalendarTodayOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
+            <Typography variant="body2" fontWeight={500} className="tabular-nums">
+              {format(new Date(activity.date), 'dd MMM yyyy · h:mm a')}
+            </Typography>
+          </Stack>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
+            <Typography variant="body2" noWrap>
+              {activity.venue}, {activity.city}
+            </Typography>
+          </Stack>
+        </Stack>
+
+        <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ pt: 0.25 }}>
+          {tags.map((tag) => (
+            <Typography
+              key={tag}
+              variant="caption"
+              sx={{
+                px: 1,
+                py: 0.25,
+                borderRadius: 1.5,
+                bgcolor: tokens.surfaceSubtle,
+                color: tokens.textMuted,
+                fontWeight: 600,
+              }}
+            >
+              {tag}
+            </Typography>
+          ))}
+        </Stack>
+
+        <Box
+          sx={{
+            mt: 'auto',
+            pt: 1.75,
+            borderTop: `1px solid ${tokens.border}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 1,
+          }}
+        >
+          <Stack direction="row" spacing={1} alignItems="center">
+            <AvatarGroup
+              max={3}
+              sx={{
+                '& .MuiAvatar-root': {
+                  width: 28,
+                  height: 28,
+                  fontSize: '0.72rem',
+                  border: `2px solid ${tokens.surface}`,
+                },
+              }}
+            >
+              {activity.attendees.slice(0, 3).map((att) => (
+                <UserAvatar
+                  key={att.userId}
+                  displayName={att.displayName}
+                  imageUrl={att.imageUrl}
+                  size={28}
+                />
+              ))}
+            </AvatarGroup>
+            <Typography variant="caption" color="text.secondary" fontWeight={600} className="tabular-nums">
+              {activity.attendeeCount} going
+            </Typography>
           </Stack>
 
-          <Box
-            sx={{
-              mt: 'auto',
-              pt: 1.75,
-              borderTop: `1px solid ${tokens.border}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
+          <Button
+            component={Link}
+            href={`/activities/${activity.id}`}
+            size="small"
+            variant="outlined"
+            sx={{ py: 0.45, px: 1.5, borderRadius: 2, fontSize: '0.8rem' }}
           >
-            <Stack direction="row" spacing={1} alignItems="center">
-              <UserAvatar displayName={activity.hostDisplayName} imageUrl={activity.hostImageUrl} size={26} />
-              <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                {activity.hostDisplayName}
-              </Typography>
-            </Stack>
-
-            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ color: tokens.textMuted }}>
-              <PeopleOutlineRoundedIcon sx={{ fontSize: 16 }} />
-              <Typography variant="caption" fontWeight={700} className="tabular-nums">
-                {activity.attendeeCount}/{activity.maxCapacity}
-              </Typography>
-            </Stack>
-          </Box>
-        </CardContent>
-      </CardActionArea>
+            View Event
+          </Button>
+        </Box>
+      </CardContent>
     </Card>
   );
 }

@@ -14,6 +14,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       username: 'alex_admin',
       displayName: 'Alex Mercer',
       bio: 'Platform architect & community operations lead at Gatherly.',
+      imageUrl: '/images/avatars/alex.jpg',
       roles: [Role.Admin, Role.Organizer, Role.User],
       emailVerified: true,
       isProtectedOwner: true,
@@ -23,6 +24,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       username: 'maya_organizer',
       displayName: 'Maya Lin',
       bio: 'Principal Systems Engineer organizing TypeScript, NestJS, and Distributed Systems summits worldwide.',
+      imageUrl: '/images/avatars/maya.jpg',
       roles: [Role.Organizer, Role.User],
       emailVerified: true,
       isProtectedOwner: false,
@@ -32,6 +34,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       username: 'liam_moderator',
       displayName: 'Liam O\'Connor',
       bio: 'Open-source maintainer and community moderator keeping technical Q&A constructive and welcoming.',
+      imageUrl: '/images/avatars/liam.jpg',
       roles: [Role.Moderator, Role.User],
       emailVerified: true,
       isProtectedOwner: false,
@@ -41,6 +44,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       username: 'sara_dev',
       displayName: 'Sara Patel',
       bio: 'Full-stack TypeScript engineer exploring cloud-native architectures, AI agents, and design systems.',
+      imageUrl: '/images/avatars/sara.png',
       roles: [Role.User],
       emailVerified: true,
       isProtectedOwner: false,
@@ -55,6 +59,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       update: {
         displayName: u.displayName,
         bio: u.bio,
+        imageUrl: u.imageUrl,
         roles: u.roles,
         emailVerified: true,
         isProtectedOwner: u.isProtectedOwner,
@@ -106,6 +111,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 80,
       priceCents: 0,
       currency: 'USD',
+      coverImageUrl: '/images/events/backend.jpg',
       hostId: organizerId,
     },
     {
@@ -122,6 +128,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 150,
       priceCents: 4900,
       currency: 'USD',
+      coverImageUrl: '/images/events/devops.jpg',
       hostId: organizerId,
     },
     {
@@ -138,6 +145,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 60,
       priceCents: 3500,
       currency: 'USD',
+      coverImageUrl: '/images/events/ai-ml.jpg',
       hostId: adminId,
     },
     {
@@ -154,6 +162,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 45,
       priceCents: 0,
       currency: 'USD',
+      coverImageUrl: '/images/events/frontend.jpg',
       hostId: organizerId,
     },
     {
@@ -170,6 +179,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 40,
       priceCents: 2500,
       currency: 'USD',
+      coverImageUrl: '/images/events/data.jpg',
       hostId: adminId,
     },
     {
@@ -186,6 +196,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 2, // Small capacity to easily showcase waitlist promotion!
       priceCents: 0,
       currency: 'USD',
+      coverImageUrl: '/images/events/security.jpg',
       hostId: organizerId,
     },
     {
@@ -202,6 +213,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 90,
       priceCents: 0,
       currency: 'USD',
+      coverImageUrl: '/images/events/typescript.jpg',
       hostId: organizerId,
     },
     {
@@ -218,6 +230,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
       maxCapacity: 70,
       priceCents: 1900,
       currency: 'USD',
+      coverImageUrl: '/images/events/career.jpg',
       hostId: adminId,
     },
   ];
@@ -227,7 +240,7 @@ export async function seedDatabase(client: PrismaClient = prisma): Promise<void>
   for (const act of activities) {
     const record = await client.activity.upsert({
       where: { slug: act.slug },
-      update: {},
+      update: { coverImageUrl: act.coverImageUrl },
       create: act,
     });
     createdActivities.push(record);

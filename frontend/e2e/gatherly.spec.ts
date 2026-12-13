@@ -10,7 +10,7 @@ test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Where engineering communities gather/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Where engineers gather/i })).toBeVisible();
     await expect(page.getByText('Featured Upcoming Meetups')).toBeVisible();
 
     // Theme toggle Light -> Dark -> Light
@@ -20,9 +20,9 @@ test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     // Navigate to Discover & toggle Map view
-    await page.getByRole('link', { name: /Explore Upcoming Events/i }).click();
+    await page.getByRole('link', { name: /Explore Meetups/i }).click();
     await expect(page).toHaveURL(/\/activities/);
-    await expect(page.getByRole('heading', { name: /Discover Developer Events/i })).toBeVisible();
+    await expect(page.getByPlaceholder(/Search meetups by title/i)).toBeVisible();
 
     await page.getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.leaflet-container')).toBeVisible();

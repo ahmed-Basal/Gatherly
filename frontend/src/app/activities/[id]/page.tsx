@@ -28,7 +28,7 @@ import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
 import { format, formatDistanceToNow } from 'date-fns';
 import { io, Socket } from 'socket.io-client';
-import { apiClient, ApiEnvelope, extractApiError, resolveMediaUrl } from '@/core/api/apiClient';
+import { apiClient, ApiEnvelope, extractApiError, getEventTags, resolveEventCoverUrl } from '@/core/api/apiClient';
 import { ActivityItem, CommentItem } from '@/core/api/types';
 import { useSession } from '@/core/auth/useSession';
 import { useToast } from '@/core/providers/Providers';
@@ -204,7 +204,8 @@ export default function ActivityDetailsPage() {
 
   const canManage = activity.isHost || hasRole('Admin');
   const occupancyPct = Math.min(100, Math.round((activity.attendeeCount / activity.maxCapacity) * 100));
-  const coverUrl = resolveMediaUrl(activity.coverImageUrl);
+  const coverUrl = resolveEventCoverUrl(activity.coverImageUrl, activity.category);
+  const tags = getEventTags(activity.category);
 
   return (
     <Container maxWidth="lg" sx={{ py: 5 }}>
@@ -219,25 +220,22 @@ export default function ActivityDetailsPage() {
         <Box
           sx={{
             position: 'relative',
-            minHeight: 220,
+            minHeight: 270,
             p: { xs: 3, md: 5 },
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'flex-end',
-            background: coverUrl
-              ? `url(${coverUrl}) center/cover no-repeat`
-              : 'linear-gradient(135deg, #064E3B 0%, #059669 100%)',
+            background: `url(${coverUrl}) center/cover no-repeat`,
           }}
         >
-          {coverUrl && (
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                background: 'linear-gradient(180deg, rgba(6,30,22,0.3) 0%, rgba(6,30,22,0.82) 100%)',
-              }}
-            />
-          )}
+          <Box
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(6,24,18,0.28) 0%, rgba(6,24,18,0.58) 55%, rgba(6,24,18,0.88) 100%)',
+            }}
+          />
 
           <Box sx={{ position: 'relative', zIndex: 1 }}>
             <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mb: 2 }}>
@@ -248,6 +246,14 @@ export default function ActivityDetailsPage() {
                 size="small"
                 sx={{ bgcolor: '#ECFDF5', color: '#047857', fontWeight: 700 }}
               />
+              {tags.map((t) => (
+                <Chip
+                  key={t}
+                  label={t}
+                  size="small"
+                  sx={{ bgcolor: 'rgba(255,255,255,0.16)', color: '#ECFDF5', backdropFilter: 'blur(4px)' }}
+                />
+              ))}
               {activity.isGoing && (
                 <Chip label="Confirmed Seat" size="small" sx={{ bgcolor: '#10B981', color: '#042218' }} />
               )}
