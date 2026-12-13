@@ -1,0 +1,99 @@
+name: Gatherly CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: gatherly_ci_password
+          POSTGRES_DB: gatherly_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - name: Prisma Validate & Generate
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:gatherly_ci_password@localhost:5432/gatherly_ci?schema=public
+        run: |
+          npx prisma validate
+          pnpm prisma:generate
+      - name: Backend Typecheck & Build
+        working-directory: backend
+        run: |
+          pnpm typecheck
+          pnpm build
+          pnpm export:openapi
+      - name: Jest Unit & Architecture Fitness Tests
+        working-directory: backend
+        run: pnpm test
+      - name: Supertest API Integration Tests
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:gatherly_ci_password@localhost:5432/gatherly_ci?schema=public
+          REDIS_URL: redis://localhost:6379
+          JWT_ACCESS_SECRET: ci-super-secret-access-key-32-chars-minimum
+          JWT_REFRESH_SECRET: ci-super-secret-refresh-key-32-chars-minimum
+        run: |
+          npx prisma db push --skip-generate
+          pnpm test:e2e
+
+  frontend-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install
+      - name: Frontend Typecheck, Lint & Production Build
+        working-directory: frontend
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm build
+
+  docker-compose-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Core & Observability Compose Configs
+        run: |
+          docker compose --env-file .env.example config -q
+          docker compose --env-file .env.example --profile observability config -q

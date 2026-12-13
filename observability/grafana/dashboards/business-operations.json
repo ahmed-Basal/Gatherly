@@ -1,0 +1,47 @@
+{
+  "uid": "gatherly-business-ops",
+  "title": "Gatherly Business Operations",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Payments by Outcome",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(increase(gatherly_payments_total[5m])) by (outcome)", "legendFormat": "{{outcome}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Ticket Check-Ins & Waitlist Promotions",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(increase(gatherly_ticket_checkins_total[5m]))", "legendFormat": "Check-Ins" },
+        { "expr": "sum(increase(gatherly_waitlist_promotions_total[5m]))", "legendFormat": "Waitlist Promotions" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Activities Created & RSVPs",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(increase(gatherly_activities_created_total[15m]))", "legendFormat": "Events Created" },
+        { "expr": "sum(increase(gatherly_attendance_actions_total[15m])) by (action)", "legendFormat": "{{action}}" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Notifications Dispatched",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(increase(gatherly_notifications_sent_total[5m])) by (type)", "legendFormat": "{{type}}" }
+      ]
+    }
+  ]
+}

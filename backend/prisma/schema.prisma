@@ -1,0 +1,293 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  Admin
+  Organizer
+  Moderator
+  User
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum TicketOrderStatus {
+  Pending
+  Paid
+  Failed
+  Refunded
+  Expired
+}
+
+enum NotificationType {
+  WaitlistPromoted
+  TicketConfirmed
+  TicketRefunded
+  ActivityUpdated
+  ActivityCancelled
+  ActivityReminder
+  NewFollower
+  NewComment
+  RoleUpdated
+}
+
+model User {
+  id               String            @id @default(uuid())
+  email            String            @unique
+  username         String            @unique
+  displayName      String
+  bio              String?           @db.Text
+  imageUrl         String?
+  passwordHash     String
+  roles            Role[]            @default([User])
+  emailVerified    Boolean           @default(false)
+  isProtectedOwner Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  refreshTokens    RefreshToken[]
+  actionTokens     AuthActionToken[]
+  hostedActivities Activity[]        @relation("HostedActivities")
+  attendances      ActivityAttendee[]
+  waitlistEntries  WaitlistEntry[]
+  ticketOrders     TicketOrder[]     @relation("BuyerOrders")
+  checkedInOrders  TicketOrder[]     @relation("CheckedInByOrders")
+  comments         Comment[]
+  notifications    Notification[]
+  photos           Photo[]
+  following        UserFollowing[]   @relation("FollowingObserver")
+  followers        UserFollowing[]   @relation("FollowingTarget")
+  auditLogs        AuditLog[]
+
+  @@index([email])
+  @@index([username])
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid())
+  userId       String
+  familyId     String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  userAgent    String?
+  ipAddress    String?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model AuthActionToken {
+  id        String        @id @default(uuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+model Activity {
+  id             String    @id @default(uuid())
+  slug           String    @unique
+  title          String
+  description    String    @db.Text
+  category       String
+  date           DateTime
+  city           String
+  venue          String
+  latitude       Float
+  longitude      Float
+  maxCapacity    Int       @default(50)
+  priceCents     Int       @default(0)
+  currency       String    @default("USD")
+  coverImageUrl  String?
+  isCancelled    Boolean   @default(false)
+  reminderSentAt DateTime?
+  version        Int       @default(1)
+  hostId         String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  host            User               @relation("HostedActivities", fields: [hostId], references: [id], onDelete: Cascade)
+  attendees       ActivityAttendee[]
+  waitlistEntries WaitlistEntry[]
+  ticketOrders    TicketOrder[]
+  comments        Comment[]
+
+  @@index([date])
+  @@index([category])
+  @@index([city])
+  @@index([hostId])
+  @@index([isCancelled, date])
+}
+
+model ActivityAttendee {
+  activityId String
+  userId     String
+  isHost     Boolean  @default(false)
+  joinedAt   DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([activityId, userId])
+  @@index([userId])
+}
+
+model WaitlistEntry {
+  id         String   @id @default(uuid())
+  activityId String
+  userId     String
+  joinedAt   DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, userId])
+  @@index([activityId, joinedAt])
+}
+
+model TicketOrder {
+  id                    String            @id @default(uuid())
+  activityId            String
+  userId                String
+  status                TicketOrderStatus @default(Pending)
+  amountCents           Int
+  currency              String            @default("USD")
+  stripeSessionId       String?           @unique
+  stripePaymentIntentId String?
+  isSandbox             Boolean           @default(false)
+  checkInCode           String?           @unique
+  checkedInAt           DateTime?
+  checkedInById         String?
+  expiresAt             DateTime
+  version               Int               @default(1)
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user        User     @relation("BuyerOrders", fields: [userId], references: [id], onDelete: Cascade)
+  checkedInBy User?    @relation("CheckedInByOrders", fields: [checkedInById], references: [id], onDelete: SetNull)
+
+  @@index([activityId, status, expiresAt])
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model IdempotencyRecord {
+  key          String   @id
+  userId       String
+  endpoint     String
+  statusCode   Int
+  responseJson String   @db.Text
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([expiresAt])
+}
+
+model ProcessedWebhookEvent {
+  eventId     String   @id
+  eventType   String
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
+}
+
+model Comment {
+  id         String   @id @default(uuid())
+  body       String   @db.Text
+  activityId String
+  authorId   String
+  createdAt  DateTime @default(now())
+
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, createdAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  link      String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+  @@index([isRead, createdAt])
+}
+
+model UserFollowing {
+  observerId String
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  observer User @relation("FollowingObserver", fields: [observerId], references: [id], onDelete: Cascade)
+  target   User @relation("FollowingTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@id([observerId, targetId])
+  @@index([targetId])
+}
+
+model Photo {
+  id        String   @id @default(uuid())
+  userId    String
+  url       String
+  publicId  String
+  isMain    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StoredPhoto {
+  id          String   @id @default(uuid())
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  action        String
+  actorId       String?
+  actorUsername String
+  entityType    String
+  entityId      String
+  detailsJson   String   @db.Text
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
