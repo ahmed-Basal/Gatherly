@@ -205,11 +205,20 @@ export class ActivitiesService {
       where.hostId = currentUserId;
     }
 
+    const orderBy: Prisma.ActivityOrderByWithRelationInput =
+      query.sortBy === 'price_asc'
+        ? { priceCents: 'asc' }
+        : query.sortBy === 'newest'
+          ? { createdAt: 'desc' }
+          : query.sortBy === 'trending'
+            ? { attendees: { _count: 'desc' } }
+            : { date: 'asc' };
+
     const [items, totalCount] = await Promise.all([
       this.prisma.activity.findMany({
         where,
         include: ACTIVITY_INCLUDE,
-        orderBy: { date: 'asc' },
+        orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),

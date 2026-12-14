@@ -313,4 +313,55 @@ describe('Gatherly NestJS API — Full End-to-End Integration Suite', () => {
       .send({ roles: ['User'] })
       .expect(403);
   });
+
+  it('6. Concurrent RSVP race (Promise.all) never oversells the final seat and Admin dashboard returns trackAnalytics', async () => {
+    const createRes = await request(app.getHttpServer())
+      .post('/api/activities')
+      .set('Authorization', `Bearer ${organizerToken}`)
+      .send({
+        title: `Concurrency Race Test ${Date.now()}`,
+        description: 'Testing parallel advisory-locked RSVPs for a single remaining seat.',
+        category: 'Backend',
+        date: new Date(Date.now() + 9 * 86400_000).toISOString(),
+        city: 'London',
+        venue: 'Shoreditch Exchange',
+        latitude: 51.5273,
+        longitude: -0.0777,
+        maxCapacity: 2, // host = 1, only 1 seat left!
+        priceCents: 0,
+      })
+      .expect(201);
+
+    const activityId = createRes.body.data.id as string;
+
+    // Fire 3 simultaneous RSVPs for the single remaining seat!
+    const [r1, r2, r3] = await Promise.all([
+      request(app.getHttpServer())
+        .post(`/api/activities/${activityId}/attend`)
+        .set('Authorization', `Bearer ${userToken}`),
+      request(app.getHttpServer())
+        .post(`/api/activities/${activityId}/attend`)
+        .set('Authorization', `Bearer ${modToken}`),
+      request(app.getHttpServer())
+        .post(`/api/activities/${activityId}/attend`)
+        .set('Authorization', `Bearer ${adminToken}`),
+    ]);
+
+    const statuses = [r1.body.data.status, r2.body.data.status, r3.body.data.status];
+    expect(statuses.filter((s) => s === 'joined')).toHaveLength(1);
+    expect(statuses.filter((s) => s === 'waitlisted')).toHaveLength(2);
+
+    // Verify Admin dashboard returns trackAnalytics
+    const dash = await request(app.getHttpServer())
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+    expect(Array.isArray(dash.body.data.trackAnalytics)).toBe(true);
+    expect(dash.body.data.trackAnalytics.length).toBeGreaterThan(0);
+
+    await request(app.getHttpServer())
+      .delete(`/api/activities/${activityId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200);
+  });
 });

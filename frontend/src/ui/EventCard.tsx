@@ -57,8 +57,7 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
         },
       }}
     >
-      {/* Real Documentary Event Photography */}
-      <Box sx={{ position: 'relative', height: 196, overflow: 'hidden', bgcolor: '#0B1F17' }}>
+      <Box sx={{ position: 'relative', height: 190, overflow: 'hidden', bgcolor: '#0B1020' }}>
         <Link href={`/activities/${activity.id}`} style={{ display: 'block', height: '100%' }}>
           <Box
             component="img"
@@ -78,53 +77,39 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
               position: 'absolute',
               inset: 0,
               background:
-                'linear-gradient(180deg, rgba(6,24,18,0.42) 0%, rgba(6,24,18,0.06) 45%, rgba(6,24,18,0.52) 100%)',
+                'linear-gradient(180deg, rgba(10,14,26,0.45) 0%, rgba(10,14,26,0.08) 45%, rgba(10,14,26,0.68) 100%)',
             }}
           />
         </Link>
 
         {/* Top-left Status & Price Badges */}
-        <Stack
-          direction="row"
-          spacing={0.85}
-          sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
-        >
+        <Stack direction="row" spacing={0.85} sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}>
           {activity.isHost && (
             <Chip
               label="Hosting"
               size="small"
-              sx={{
-                bgcolor: tokens.primary,
-                color: '#FFFFFF',
-                fontWeight: 700,
-                height: 26,
-              }}
+              sx={{ bgcolor: '#0EA5E9', color: '#FFFFFF', fontWeight: 700, height: 26 }}
             />
           )}
           {!activity.isHost && activity.isGoing && (
             <Chip
               label="Going"
               size="small"
-              sx={{
-                bgcolor: '#10B981',
-                color: '#042218',
-                fontWeight: 700,
-                height: 26,
-              }}
+              sx={{ bgcolor: '#14B8A6', color: '#04221C', fontWeight: 700, height: 26 }}
             />
           )}
           {activity.isCancelled && (
             <Chip
               label="Cancelled"
               size="small"
-              sx={{ bgcolor: tokens.rose, color: '#FFFFFF', fontWeight: 700, height: 26 }}
+              sx={{ bgcolor: '#F43F5E', color: '#FFFFFF', fontWeight: 700, height: 26 }}
             />
           )}
           {!activity.isCancelled && activity.isSoldOut && !activity.isGoing && (
             <Chip
               label={activity.isWaitlisted ? `Waitlist #${activity.waitlistPosition}` : 'Waitlist'}
               size="small"
-              sx={{ bgcolor: '#FEF3C7', color: '#92400E', fontWeight: 700, height: 26 }}
+              sx={{ bgcolor: '#F59E0B', color: '#1F1400', fontWeight: 700, height: 26 }}
             />
           )}
           <Chip
@@ -132,15 +117,17 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
             label={formatPrice(activity.priceCents, activity.currency)}
             size="small"
             sx={{
-              bgcolor: activity.priceCents === 0 ? 'rgba(236, 253, 245, 0.94)' : '#F59E0B',
-              color: activity.priceCents === 0 ? '#065F46' : '#1F1400',
+              bgcolor: activity.priceCents === 0 ? 'rgba(20, 184, 166, 0.22)' : '#F59E0B',
+              color: activity.priceCents === 0 ? '#5EEAD4' : '#1F1400',
+              border: activity.priceCents === 0 ? '1px solid rgba(20, 184, 166, 0.5)' : 'none',
+              backdropFilter: 'blur(6px)',
               fontWeight: 800,
               height: 26,
             }}
           />
         </Stack>
 
-        {/* Top-right Bookmark Toggle */}
+        {/* Top-right Bookmark */}
         <IconButton
           aria-label={isSaved ? 'Remove bookmark' : 'Save event'}
           onClick={(e) => {
@@ -154,18 +141,17 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
             top: 10,
             right: 10,
             zIndex: 2,
-            bgcolor: 'rgba(10, 24, 18, 0.58)',
+            bgcolor: 'rgba(10, 14, 26, 0.65)',
             backdropFilter: 'blur(6px)',
-            color: isSaved ? '#34D399' : '#FFFFFF',
-            border: '1px solid rgba(255,255,255,0.2)',
-            '&:hover': { bgcolor: 'rgba(10, 24, 18, 0.8)' },
+            color: isSaved ? '#38BDF8' : '#FFFFFF',
+            border: '1px solid rgba(255,255,255,0.18)',
+            '&:hover': { bgcolor: 'rgba(10, 14, 26, 0.88)' },
           }}
         >
           {isSaved ? <BookmarkRoundedIcon fontSize="small" /> : <BookmarkBorderRoundedIcon fontSize="small" />}
         </IconButton>
       </Box>
 
-      {/* Card Body */}
       <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.35, p: 2.5 }}>
         <Box>
           <Chip
@@ -174,7 +160,7 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
             sx={{
               height: 22,
               fontSize: '0.68rem',
-              letterSpacing: '0.06em',
+              letterSpacing: '0.07em',
               bgcolor: tokens.primarySoft,
               color: tokens.primaryDeep,
               border: `1px solid ${tokens.primarySoftBorder}`,
@@ -194,7 +180,7 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
               fontSize: '1.08rem',
               lineHeight: 1.32,
               color: tokens.textPrimary,
-              '&:hover': { color: tokens.primary },
+              '&:hover': { color: tokens.primaryDeep },
             }}
           >
             {activity.title}
@@ -209,24 +195,25 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
             </Typography>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">
-            <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
+            <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.teal }} />
             <Typography variant="body2" noWrap>
               {activity.venue}, {activity.city}
             </Typography>
           </Stack>
         </Stack>
 
-        <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ pt: 0.25 }}>
+        <Stack direction="row" spacing={0.75} flexWrap="wrap">
           {tags.map((tag) => (
             <Typography
               key={tag}
               variant="caption"
               sx={{
-                px: 1,
-                py: 0.25,
+                px: 1.1,
+                py: 0.3,
                 borderRadius: 1.5,
                 bgcolor: tokens.surfaceSubtle,
-                color: tokens.textMuted,
+                color: tokens.textSecondary,
+                border: `1px solid ${tokens.border}`,
                 fontWeight: 600,
               }}
             >
@@ -277,7 +264,7 @@ export function EventCard({ activity }: { activity: ActivityItem }) {
             href={`/activities/${activity.id}`}
             size="small"
             variant="outlined"
-            sx={{ py: 0.45, px: 1.5, borderRadius: 2, fontSize: '0.8rem' }}
+            sx={{ py: 0.45, px: 1.75, borderRadius: 999, fontSize: '0.8rem' }}
           >
             View Event
           </Button>

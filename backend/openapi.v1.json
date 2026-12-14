@@ -332,6 +332,20 @@
             }
           },
           {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "trending",
+                "soonest",
+                "price_asc",
+                "newest"
+              ]
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",

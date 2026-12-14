@@ -24,21 +24,21 @@ async function run() {
     await page.waitForTimeout(700);
   };
 
-  // 1. Home (Light Editorial Emerald)
+  // 1. Home (Midnight Electric Dark Default)
   await page.goto(`${BASE_URL}/`);
   await waitSettle();
-  await page.screenshot({ path: path.join(OUT_DIR, 'home-light.png'), fullPage: false });
+  await page.screenshot({ path: path.join(OUT_DIR, 'home-dark.png'), fullPage: false });
 
-  // 2. Home (Dark Evergreen Mode)
+  // 2. Home (Light Mode Toggle)
   await page.getByLabel('Toggle color mode').click();
   await page.mouse.move(10, 10);
   await page.waitForTimeout(450);
-  await page.screenshot({ path: path.join(OUT_DIR, 'home-dark.png'), fullPage: false });
+  await page.screenshot({ path: path.join(OUT_DIR, 'home-light.png'), fullPage: false });
   await page.getByLabel('Toggle color mode').click();
   await page.mouse.move(10, 10);
   await page.waitForTimeout(300);
 
-  // 3. Discover Grid
+  // 3. Discover Cards + Mini-Calendar Sidebar
   await page.goto(`${BASE_URL}/activities`);
   await waitSettle();
   await page.screenshot({ path: path.join(OUT_DIR, 'discover.png'), fullPage: false });
@@ -47,7 +47,7 @@ async function run() {
   await page.getByRole('button', { name: 'Map' }).click();
   await page.waitForTimeout(1800);
   await page.screenshot({ path: path.join(OUT_DIR, 'discover-map.png'), fullPage: false });
-  await page.getByRole('button', { name: 'Grid' }).click();
+  await page.getByRole('button', { name: 'Cards' }).click();
   await page.waitForTimeout(400);
 
   // 5. Event Details + Live Q&A
@@ -60,7 +60,7 @@ async function run() {
   await waitSettle();
   await page.screenshot({ path: path.join(OUT_DIR, 'login.png'), fullPage: false });
 
-  // Sign in as Attendee -> Tickets QR Wallet
+  // Sign in as Attendee -> Tickets QR Wallet & Profile
   const attendeeCard = page.locator('.MuiPaper-root', { hasText: 'user@gatherly.dev' }).last();
   await attendeeCard.getByRole('button', { name: 'Sign In' }).click();
   await page.waitForURL(/\/activities/);
@@ -69,7 +69,11 @@ async function run() {
   await waitSettle();
   await page.screenshot({ path: path.join(OUT_DIR, 'tickets-qr.png'), fullPage: false });
 
-  // Sign in as Admin -> Admin Command Center
+  await page.goto(`${BASE_URL}/profiles/maya_organizer`);
+  await waitSettle();
+  await page.screenshot({ path: path.join(OUT_DIR, 'profile.png'), fullPage: false });
+
+  // Sign in as Admin -> Admin Control Center
   await page.goto(`${BASE_URL}/login`);
   await waitSettle();
   const adminCard = page.locator('.MuiPaper-root', { hasText: 'admin@gatherly.dev' }).last();

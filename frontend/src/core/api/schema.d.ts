@@ -1148,6 +1148,7 @@ export interface operations {
                 pricing?: "all" | "free" | "paid";
                 filter?: "all" | "isGoing" | "isHost";
                 startDate?: string;
+                sortBy?: "trending" | "soonest" | "price_asc" | "newest";
                 page?: number;
                 pageSize?: number;
             };

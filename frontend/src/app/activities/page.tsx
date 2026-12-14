@@ -32,12 +32,14 @@ import GridViewRoundedIcon from '@mui/icons-material/GridViewRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import FilterListRoundedIcon from '@mui/icons-material/FilterListRounded';
 import BookmarkBorderRoundedIcon from '@mui/icons-material/BookmarkBorderRounded';
+import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import { apiClient, ApiEnvelope } from '@/core/api/apiClient';
 import { ActivityItem, PaginatedResult } from '@/core/api/types';
 import { useSession } from '@/core/auth/useSession';
 import { useBookmarks } from '@/core/store/bookmarksStore';
 import { useThemeMode } from '@/theme/ThemeModeProvider';
 import { EventCard } from '@/ui/EventCard';
+import { MiniCalendar } from '@/ui/MiniCalendar';
 
 const EventMap = dynamic(() => import('@/ui/EventMap'), { ssr: false });
 
@@ -54,13 +56,14 @@ function ActivitiesCatalogInner() {
   const [category, setCategory] = useState(params.get('category') || 'all');
   const [city, setCity] = useState(params.get('city') || 'all');
   const [pricing, setPricing] = useState<'all' | 'free' | 'paid'>('all');
+  const [sortBy, setSortBy] = useState<'trending' | 'soonest' | 'price_asc' | 'newest'>('trending');
   const [savedOnly, setSavedOnly] = useState(false);
   const [filter, setFilter] = useState<'all' | 'isGoing' | 'isHost'>('all');
   const [startDate, setStartDate] = useState('');
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');
   const [page, setPage] = useState(1);
 
-  const queryKey = ['activities', { search, category, city, pricing, filter, startDate, page }];
+  const queryKey = ['activities', { search, category, city, pricing, sortBy, filter, startDate, page }];
 
   const { data, isLoading } = useQuery({
     queryKey,
@@ -73,8 +76,9 @@ function ActivitiesCatalogInner() {
           ...(pricing !== 'all' ? { pricing } : {}),
           ...(filter !== 'all' ? { filter } : {}),
           ...(startDate ? { startDate: new Date(startDate).toISOString() } : {}),
+          sortBy,
           page,
-          pageSize: 8,
+          pageSize: 6,
         },
       });
       return res.data.data;
@@ -104,6 +108,7 @@ function ActivitiesCatalogInner() {
     setCategory('all');
     setCity('all');
     setPricing('all');
+    setSortBy('trending');
     setSavedOnly(false);
     setFilter('all');
     setStartDate('');
@@ -112,9 +117,9 @@ function ActivitiesCatalogInner() {
 
   return (
     <Container maxWidth="lg" sx={{ py: 4.5 }}>
-      {/* Top Search & View Toggle Bar */}
-      <Paper sx={{ p: 2, mb: 2.5, borderRadius: 3 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems="center">
+      {/* Top Search + Sort + Cards/Map Bar */}
+      <Paper sx={{ p: 2, mb: 2.5, borderRadius: 3.5 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems="center">
           <TextField
             fullWidth
             placeholder="Search meetups by title, city, venue, or track..."
@@ -126,11 +131,40 @@ function ActivitiesCatalogInner() {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchRoundedIcon fontSize="small" sx={{ color: tokens.textMuted }} />
+                  <SearchRoundedIcon fontSize="small" sx={{ color: tokens.primary }} />
                 </InputAdornment>
               ),
             }}
           />
+
+          <FormControl size="small" sx={{ minWidth: 180, width: { xs: '100%', md: 'auto' } }}>
+            <Select
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value as 'trending' | 'soonest' | 'price_asc' | 'newest');
+                setPage(1);
+              }}
+              renderValue={(v) => (
+                <Stack direction="row" spacing={0.75} alignItems="center">
+                  <LocalFireDepartmentRoundedIcon sx={{ fontSize: 16, color: tokens.amber }} />
+                  <span>
+                    {v === 'trending'
+                      ? 'Hot Trending'
+                      : v === 'soonest'
+                        ? 'Soonest First'
+                        : v === 'price_asc'
+                          ? 'Lowest Price'
+                          : 'Newest Added'}
+                  </span>
+                </Stack>
+              )}
+            >
+              <MenuItem value="trending">Hot Trending</MenuItem>
+              <MenuItem value="soonest">Soonest First</MenuItem>
+              <MenuItem value="price_asc">Lowest Price</MenuItem>
+              <MenuItem value="newest">Newest Added</MenuItem>
+            </Select>
+          </FormControl>
 
           <ToggleButtonGroup
             value={viewMode}
@@ -141,7 +175,7 @@ function ActivitiesCatalogInner() {
           >
             <ToggleButton value="grid" sx={{ px: 2, gap: 0.75 }}>
               <GridViewRoundedIcon fontSize="small" />
-              Grid
+              Cards
             </ToggleButton>
             <ToggleButton value="map" sx={{ px: 2, gap: 0.75 }}>
               <MapOutlinedIcon fontSize="small" />
@@ -151,7 +185,7 @@ function ActivitiesCatalogInner() {
         </Stack>
       </Paper>
 
-      {/* Pricing & Saved Quick Filter Pills */}
+      {/* Price & Saved Pills */}
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -171,6 +205,8 @@ function ActivitiesCatalogInner() {
               clickable
               onClick={pill.onClick}
               sx={{
+                borderRadius: 999,
+                px: 0.75,
                 fontWeight: 700,
                 bgcolor: pill.active ? tokens.primary : tokens.surface,
                 color: pill.active ? '#FFFFFF' : tokens.textSecondary,
@@ -184,6 +220,8 @@ function ActivitiesCatalogInner() {
             clickable
             onClick={() => setSavedOnly((prev) => !prev)}
             sx={{
+              borderRadius: 999,
+              px: 0.75,
               fontWeight: 700,
               bgcolor: savedOnly ? tokens.primarySoft : tokens.surface,
               color: savedOnly ? tokens.primaryDeep : tokens.textSecondary,
@@ -193,12 +231,11 @@ function ActivitiesCatalogInner() {
         </Stack>
 
         <Typography variant="body2" color="text.secondary" fontWeight={600} className="tabular-nums">
-          {items.length} meetups found
+          {data?.totalCount ?? items.length} meetups found
         </Typography>
       </Stack>
 
       <Grid container spacing={3.5} alignItems="flex-start">
-        {/* Main Cards / Map Column */}
         <Grid size={{ xs: 12, lg: 8.5 }}>
           {viewMode === 'map' ? (
             <Paper sx={{ p: 1.5, borderRadius: 3.5 }}>
@@ -218,7 +255,7 @@ function ActivitiesCatalogInner() {
                 No events match those filters
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-                Broaden your city, track, or pricing selection to explore more upcoming sessions.
+                Broaden your city, track, or date selection to explore more upcoming sessions.
               </Typography>
               <Button variant="contained" onClick={resetFilters}>
                 Clear All Filters
@@ -248,108 +285,110 @@ function ActivitiesCatalogInner() {
           )}
         </Grid>
 
-        {/* Right Sidebar Filters */}
+        {/* Right Sidebar: Filters + Interactive Mini-Calendar */}
         <Grid size={{ xs: 12, lg: 3.5 }}>
-          <Paper sx={{ p: 2.5, borderRadius: 3.5, position: { lg: 'sticky' }, top: 88 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-              <FilterListRoundedIcon sx={{ color: tokens.primary, fontSize: 20 }} />
-              <Typography variant="h6" sx={{ fontSize: '1.05rem' }}>
-                Filters
-              </Typography>
-            </Stack>
+          <Stack spacing={2.5} sx={{ position: { lg: 'sticky' }, top: 88 }}>
+            <Paper sx={{ p: 2.5, borderRadius: 3.5 }}>
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+                <FilterListRoundedIcon sx={{ color: tokens.primary, fontSize: 20 }} />
+                <Typography variant="h6" sx={{ fontSize: '1.05rem', color: tokens.primaryDeep }}>
+                  Filters
+                </Typography>
+              </Stack>
 
-            <List disablePadding sx={{ mb: 2 }}>
-              {[
-                { key: 'all', label: 'All events', disabled: false },
-                { key: 'isGoing', label: "I'm going", disabled: !user },
-                { key: 'isHost', label: "I'm hosting", disabled: !user },
-              ].map((opt) => {
-                const selected = filter === opt.key;
-                return (
-                  <ListItemButton
-                    key={opt.key}
-                    disabled={opt.disabled}
-                    selected={selected}
-                    onClick={() => {
-                      setFilter(opt.key as 'all' | 'isGoing' | 'isHost');
+              <List disablePadding sx={{ mb: 2 }}>
+                {[
+                  { key: 'all', label: 'All events', disabled: false },
+                  { key: 'isGoing', label: "I'm going", disabled: !user },
+                  { key: 'isHost', label: "I'm hosting", disabled: !user },
+                ].map((opt) => {
+                  const selected = filter === opt.key;
+                  return (
+                    <ListItemButton
+                      key={opt.key}
+                      disabled={opt.disabled}
+                      selected={selected}
+                      onClick={() => {
+                        setFilter(opt.key as 'all' | 'isGoing' | 'isHost');
+                        setPage(1);
+                      }}
+                      sx={{
+                        borderRadius: 2,
+                        py: 0.85,
+                        mb: 0.5,
+                        '&.Mui-selected': {
+                          bgcolor: tokens.primarySoft,
+                          color: tokens.primaryDeep,
+                          '&:hover': { bgcolor: tokens.primarySoft },
+                        },
+                      }}
+                    >
+                      <ListItemText
+                        primary={opt.label}
+                        primaryTypographyProps={{ fontWeight: selected ? 700 : 500, fontSize: '0.9rem' }}
+                      />
+                    </ListItemButton>
+                  );
+                })}
+              </List>
+
+              <Divider sx={{ my: 2 }} />
+
+              <Stack spacing={2}>
+                <FormControl fullWidth size="small">
+                  <InputLabel>Category</InputLabel>
+                  <Select
+                    label="Category"
+                    value={category}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
                       setPage(1);
                     }}
-                    sx={{
-                      borderRadius: 2,
-                      py: 0.85,
-                      mb: 0.5,
-                      '&.Mui-selected': {
-                        bgcolor: tokens.primarySoft,
-                        color: tokens.primaryDeep,
-                        '&:hover': { bgcolor: tokens.primarySoft },
-                      },
+                  >
+                    {CATEGORIES.map((c) => (
+                      <MenuItem key={c} value={c}>
+                        {c === 'all' ? 'All Categories' : c}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+
+                <FormControl fullWidth size="small">
+                  <InputLabel>City</InputLabel>
+                  <Select
+                    label="City"
+                    value={city}
+                    onChange={(e) => {
+                      setCity(e.target.value);
+                      setPage(1);
                     }}
                   >
-                    <ListItemText
-                      primary={opt.label}
-                      primaryTypographyProps={{ fontWeight: selected ? 700 : 500, fontSize: '0.9rem' }}
-                    />
-                  </ListItemButton>
-                );
-              })}
-            </List>
+                    {CITIES.map((c) => (
+                      <MenuItem key={c} value={c}>
+                        {c === 'all' ? 'All Cities' : c}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
 
-            <Divider sx={{ my: 2 }} />
+                {(search || category !== 'all' || city !== 'all' || pricing !== 'all' || startDate) && (
+                  <Button variant="outlined" size="small" fullWidth onClick={resetFilters}>
+                    Reset Filters
+                  </Button>
+                )}
+              </Stack>
+            </Paper>
 
-            <Stack spacing={2}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Track</InputLabel>
-                <Select
-                  label="Track"
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  {CATEGORIES.map((c) => (
-                    <MenuItem key={c} value={c}>
-                      {c === 'all' ? 'All Tracks' : c}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <FormControl fullWidth size="small">
-                <InputLabel>City</InputLabel>
-                <Select
-                  label="City"
-                  value={city}
-                  onChange={(e) => {
-                    setCity(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  {CITIES.map((c) => (
-                    <MenuItem key={c} value={c}>
-                      {c === 'all' ? 'All Cities' : c}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <TextField
-                label="From Date"
-                type="date"
-                fullWidth
-                value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
+            <Paper sx={{ p: 2.5, borderRadius: 3.5 }}>
+              <MiniCalendar
+                selectedDate={startDate}
+                onSelectDate={(d) => {
+                  setStartDate(d);
                   setPage(1);
                 }}
-                InputLabelProps={{ shrink: true }}
               />
-
-              <Button variant="outlined" fullWidth onClick={resetFilters}>
-                Reset Filters
-              </Button>
-            </Stack>
-          </Paper>
+            </Paper>
+          </Stack>
         </Grid>
       </Grid>
     </Container>

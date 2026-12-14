@@ -29,6 +29,7 @@ export class AdminService {
       recentOrders,
       recentActivities,
       cityBreakdown,
+      allActivitiesForTracks,
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.activity.count(),
@@ -61,7 +62,38 @@ export class AdminService {
         by: ['city'],
         _count: { _all: true },
       }),
+      this.prisma.activity.findMany({
+        select: {
+          category: true,
+          _count: { select: { attendees: true } },
+          ticketOrders: {
+            where: { status: TicketOrderStatus.Paid },
+            select: { amountCents: true },
+          },
+        },
+      }),
     ]);
+
+    const trackMap = new Map<
+      string,
+      { track: string; eventsCount: number; attendeesCount: number; revenueCents: number }
+    >();
+    for (const act of allActivitiesForTracks) {
+      const key = act.category;
+      const entry = trackMap.get(key) ?? {
+        track: key,
+        eventsCount: 0,
+        attendeesCount: 0,
+        revenueCents: 0,
+      };
+      entry.eventsCount += 1;
+      entry.attendeesCount += act._count.attendees;
+      entry.revenueCents += act.ticketOrders.reduce((s, o) => s + o.amountCents, 0);
+      trackMap.set(key, entry);
+    }
+    const trackAnalytics = Array.from(trackMap.values()).sort(
+      (a, b) => b.attendeesCount - a.attendeesCount,
+    );
 
     return {
       kpis: {
@@ -74,6 +106,7 @@ export class AdminService {
         refundedOrdersCount,
         waitlistCount,
       },
+      trackAnalytics,
       cities: cityBreakdown
         .map((c) => ({ city: c.city, count: c._count._all }))
         .sort((a, b) => b.count - a.count),

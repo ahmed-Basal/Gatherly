@@ -3,17 +3,17 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
-import { EditorialTokens, ThemeMode, getTokens } from './tokens';
+import { GatherlyTokens, ThemeMode, getTokens } from './tokens';
 
 interface ThemeModeContextValue {
   mode: ThemeMode;
-  tokens: EditorialTokens;
+  tokens: GatherlyTokens;
   toggleMode: () => void;
 }
 
 const ThemeModeContext = createContext<ThemeModeContextValue>({
-  mode: 'light',
-  tokens: getTokens('light'),
+  mode: 'dark',
+  tokens: getTokens('dark'),
   toggleMode: () => undefined,
 });
 
@@ -22,11 +22,11 @@ export function useThemeMode() {
 }
 
 export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState<ThemeMode>('light');
+  const [mode, setMode] = useState<ThemeMode>('dark');
 
   useEffect(() => {
     const saved = window.localStorage.getItem('gatherly-theme');
-    if (saved === 'dark' || saved === 'light') {
+    if (saved === 'light' || saved === 'dark') {
       setMode(saved);
     }
   }, []);
@@ -46,10 +46,10 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
           primary: {
             main: tokens.primary,
             dark: tokens.primaryHover,
-            contrastText: mode === 'dark' ? '#042218' : '#FFFFFF',
+            contrastText: '#FFFFFF',
           },
           secondary: {
-            main: tokens.primaryDeep,
+            main: tokens.teal,
           },
           error: {
             main: tokens.rose,
@@ -70,12 +70,12 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
         shape: { borderRadius: 4 },
         typography: {
           fontFamily: 'var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif',
-          h1: { fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.08 },
-          h2: { fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15 },
+          h1: { fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.06 },
+          h2: { fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15 },
           h3: { fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2 },
           h4: { fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.25 },
           h5: { fontWeight: 700, letterSpacing: '-0.015em' },
-          h6: { fontWeight: 600, letterSpacing: '-0.01em' },
+          h6: { fontWeight: 700, letterSpacing: '-0.01em' },
           button: { textTransform: 'none', fontWeight: 600, letterSpacing: '-0.005em' },
         },
         components: {
@@ -89,9 +89,18 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
                 '&:hover': { boxShadow: 'none' },
               },
               containedPrimary: {
-                backgroundColor: tokens.primary,
-                color: mode === 'dark' ? '#042218' : '#FFFFFF',
-                '&:hover': { backgroundColor: tokens.primaryHover },
+                background:
+                  mode === 'dark'
+                    ? 'linear-gradient(135deg, #0EA5E9 0%, #0284C7 100%)'
+                    : '#0284C7',
+                color: '#FFFFFF',
+                '&:hover': {
+                  background:
+                    mode === 'dark'
+                      ? 'linear-gradient(135deg, #38BDF8 0%, #0EA5E9 100%)'
+                      : '#0369A1',
+                  boxShadow: tokens.shadowGlow,
+                },
               },
               outlined: {
                 borderColor: tokens.borderStrong,
@@ -139,7 +148,7 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
               root: {
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 10,
-                  backgroundColor: tokens.surface,
+                  backgroundColor: mode === 'dark' ? '#172036' : tokens.surface,
                   '& fieldset': { borderColor: tokens.border },
                   '&:hover fieldset': { borderColor: tokens.borderStrong },
                   '&.Mui-focused fieldset': { borderColor: tokens.primary, borderWidth: 1.5 },
@@ -154,7 +163,7 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
                 fontSize: '0.76rem',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
-                color: tokens.textMuted,
+                color: tokens.textSecondary,
                 backgroundColor: tokens.surfaceSubtle,
               },
             },
@@ -164,7 +173,7 @@ export function ThemeModeProvider({ children }: { children: React.ReactNode }) {
     [mode, tokens],
   );
 
-  const toggleMode = () => setMode((prev) => (prev === 'light' ? 'dark' : 'light'));
+  const toggleMode = () => setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   return (
     <AppRouterCacheProvider>

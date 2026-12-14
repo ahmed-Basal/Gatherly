@@ -1,9 +1,9 @@
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-:root[data-theme='dark'] {
-  color-scheme: dark;
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 * {
@@ -20,22 +20,22 @@ body {
 }
 
 ::selection {
-  background: rgba(5, 150, 105, 0.22);
-  color: #064e3b;
+  background: rgba(14, 165, 233, 0.32);
+  color: #ffffff;
 }
 
-:root[data-theme='dark'] ::selection {
-  background: rgba(16, 185, 129, 0.32);
-  color: #ecfdf5;
+:root[data-theme='light'] ::selection {
+  background: rgba(2, 132, 199, 0.22);
+  color: #075985;
 }
 
 input,
 textarea {
-  caret-color: #059669;
+  caret-color: #0ea5e9;
 }
 
 :focus-visible {
-  outline: 2px solid #059669;
+  outline: 2px solid #0ea5e9;
   outline-offset: 2px;
 }
 
@@ -47,7 +47,24 @@ textarea {
   font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Custom editorial scrollbar */
+.hero-grid-bg {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 35%, rgba(20, 184, 166, 0.12), transparent 40%),
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+:root[data-theme='light'] .hero-grid-bg {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.1), transparent 44%),
+    radial-gradient(circle at 82% 35%, rgba(20, 184, 166, 0.08), transparent 42%),
+    linear-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;
@@ -58,20 +75,20 @@ textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(5, 150, 105, 0.28);
+  background: rgba(14, 165, 233, 0.28);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(5, 150, 105, 0.48);
+  background: rgba(14, 165, 233, 0.5);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 .leaflet-container {
   font-family: var(--font-plus-jakarta), sans-serif;
-  border-radius: 16px;
+  border-radius: 14px;
   z-index: 1;
 }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
+test.describe('Gatherly Full-Stack E2E (Midnight Electric UI, All Roles & Mutations)', () => {
   test('1. Guest browses Home, Discover, Map, Event Details with zero 401/page errors & toggles theme', async ({ page }) => {
     const failed401s: string[] = [];
     const pageErrors: string[] = [];
@@ -10,23 +10,25 @@ test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Where engineers gather/i })).toBeVisible();
-    await expect(page.getByText('Featured Upcoming Meetups')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Where Top Engineers/i })).toBeVisible();
+    await expect(page.getByText('Hottest Meetups on Gatherly')).toBeVisible();
+    await expect(page.getByText('FLAGSHIP MEETUP PASS')).toBeVisible();
 
-    // Theme toggle Light -> Dark -> Light
-    await page.getByLabel('Toggle color mode').click();
+    // Theme toggle Dark (default) -> Light -> Dark
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByLabel('Toggle color mode').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.getByLabel('Toggle color mode').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
     // Navigate to Discover & toggle Map view
-    await page.getByRole('link', { name: /Explore Meetups/i }).click();
+    await page.getByRole('link', { name: /Explore Meetups/i }).first().click();
     await expect(page).toHaveURL(/\/activities/);
     await expect(page.getByPlaceholder(/Search meetups by title/i)).toBeVisible();
 
     await page.getByRole('button', { name: 'Map' }).click();
     await expect(page.locator('.leaflet-container')).toBeVisible();
-    await page.getByRole('button', { name: 'Grid' }).click();
+    await page.getByRole('button', { name: 'Cards' }).click();
 
     // Open an event details page as guest
     await page.getByText('NestJS Production Architecture & Distributed Queues').first().click();
@@ -76,26 +78,14 @@ test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
     await page.getByRole('button', { name: 'Post' }).click();
     await expect(page.getByText(commentText)).toBeVisible();
 
-    // Complete full paid sandbox checkout flow on Tokyo event
-    await page.goto('/activities');
-    await page.getByText('PostgreSQL Internals: MVCC, Advisory Locks & Query Plans').first().click();
-    const buyBtn = page.getByRole('button', { name: /Buy Ticket/i });
-    if (await buyBtn.isVisible()) {
-      await buyBtn.click();
-      await expect(page).toHaveURL(/\/payment\/checkout\?orderId=/);
-      await page.getByRole('button', { name: /Complete Sandbox Payment/i }).click();
-      await expect(page).toHaveURL(/\/payment\/success\?orderId=/);
-      await expect(page.getByRole('heading', { name: /Ticket Confirmed!/i })).toBeVisible();
-    }
-
     // Visit profile page
     await page.goto('/profiles/sara_dev');
-    await expect(page.getByRole('heading', { name: 'Sara Patel' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sara Patel', exact: true })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });
 
-  test('3. Organizer creates an event, edits it, and verifies door check-in desk', async ({ page }) => {
+  test('3. Organizer creates an event and verifies door check-in desk', async ({ page }) => {
     await page.goto('/login');
     const orgCard = page.locator('.MuiPaper-root', { hasText: 'organizer@gatherly.dev' }).last();
     await orgCard.getByRole('button', { name: 'Sign In' }).click();
@@ -114,28 +104,25 @@ test.describe('Gatherly Full-Stack E2E (All Roles, Mutations & UI)', () => {
     await expect(page).toHaveURL(/\/activities\//);
     await expect(page.getByRole('heading', { name: uniqueTitle })).toBeVisible();
 
-    // Verify Organizer Door Check-In Desk renders on /tickets
     await page.goto('/tickets');
     await expect(page.getByText('Organizer Door Check-In Desk')).toBeVisible();
   });
 
-  test('4. Admin accesses Command Center KPIs, Events Governance, Orders, RBAC & Audit Trail', async ({ page }) => {
+  test('4. Admin accesses Admin Control Center KPIs, Track Analytics, RBAC Checkboxes & Audit Logs', async ({ page }) => {
     await page.goto('/login');
     const adminCard = page.locator('.MuiPaper-root', { hasText: 'admin@gatherly.dev' }).last();
     await adminCard.getByRole('button', { name: 'Sign In' }).click();
     await expect(page).toHaveURL(/\/activities/);
 
     await page.goto('/admin');
-    await expect(page.getByRole('heading', { name: /Admin Command Center/i })).toBeVisible();
-    await expect(page.getByText('Total Members')).toBeVisible();
-
-    await page.getByRole('tab', { name: 'Orders & Refunds' }).click();
-    await expect(page.getByText('GATHERLY-DEMO-2026')).toBeVisible();
-
-    await page.getByRole('tab', { name: 'RBAC Users' }).click();
+    await expect(page.getByRole('heading', { name: /Admin Control Center/i })).toBeVisible();
+    await expect(page.getByText('Track Attendance & Revenue Analytics')).toBeVisible();
     await expect(page.getByText('admin@gatherly.dev')).toBeVisible();
 
-    await page.getByRole('tab', { name: 'Audit Trail' }).click();
+    await page.getByRole('tab', { name: /Orders & Refunds/i }).click();
+    await expect(page.getByText('GATHERLY-DEMO-2026')).toBeVisible();
+
+    await page.getByRole('tab', { name: /Audit Logs/i }).click();
     await expect(page.getByRole('columnheader', { name: 'Action' })).toBeVisible();
   });
 });

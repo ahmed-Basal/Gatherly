@@ -40,8 +40,8 @@ export function NavBar() {
     color: active ? tokens.primaryDeep : tokens.textSecondary,
     bgcolor: active ? tokens.primarySoft : 'transparent',
     fontWeight: active ? 700 : 600,
-    fontSize: '0.9rem',
-    px: 1.6,
+    fontSize: '0.92rem',
+    px: 1.75,
     py: 0.75,
     borderRadius: 2.5,
     '&:hover': {
@@ -61,8 +61,8 @@ export function NavBar() {
       position="sticky"
       elevation={0}
       sx={{
-        bgcolor: mode === 'dark' ? 'rgba(10, 20, 16, 0.88)' : 'rgba(250, 251, 249, 0.88)',
-        backdropFilter: 'blur(12px)',
+        bgcolor: mode === 'dark' ? 'rgba(10, 14, 26, 0.90)' : 'rgba(255, 255, 255, 0.90)',
+        backdropFilter: 'blur(14px)',
         borderBottom: `1px solid ${tokens.border}`,
         borderLeft: 'none',
         borderRight: 'none',
@@ -75,9 +75,9 @@ export function NavBar() {
             <BrandLogo />
           </Link>
 
-          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5, ml: 3 }}>
+          <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.75, ml: 3 }}>
             <Button component={Link} href="/activities" sx={navLinkSx(pathname.startsWith('/activities'))}>
-              Discover
+              Activities
             </Button>
             {user && (
               <Button component={Link} href="/tickets" sx={navLinkSx(pathname.startsWith('/tickets'))}>
@@ -88,19 +88,13 @@ export function NavBar() {
               <Button
                 component={Link}
                 href="/createActivity"
-                startIcon={<AddRoundedIcon fontSize="small" />}
                 sx={navLinkSx(pathname.startsWith('/createActivity'))}
               >
-                Host Event
+                Create Activity
               </Button>
             )}
             {hasRole('Admin') && (
-              <Button
-                component={Link}
-                href="/admin"
-                startIcon={<AdminPanelSettingsOutlinedIcon fontSize="small" />}
-                sx={navLinkSx(pathname.startsWith('/admin'))}
-              >
+              <Button component={Link} href="/admin" sx={navLinkSx(pathname.startsWith('/admin'))}>
                 Admin
               </Button>
             )}
@@ -108,7 +102,7 @@ export function NavBar() {
 
           <Box sx={{ flexGrow: 1 }} />
 
-          <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
+          <Tooltip title={mode === 'dark' ? 'Switch to light mode' : 'Switch to midnight dark mode'}>
             <IconButton
               aria-label="Toggle color mode"
               onClick={toggleMode}
@@ -121,10 +115,10 @@ export function NavBar() {
                 '&:hover': { borderColor: tokens.primary, color: tokens.primary },
               }}
             >
-              {mode === 'light' ? (
-                <DarkModeOutlinedIcon fontSize="small" />
-              ) : (
+              {mode === 'dark' ? (
                 <LightModeOutlinedIcon fontSize="small" />
+              ) : (
+                <DarkModeOutlinedIcon fontSize="small" />
               )}
             </IconButton>
           </Tooltip>
@@ -135,21 +129,21 @@ export function NavBar() {
               <Button
                 onClick={(e) => setMenuAnchor(e.currentTarget)}
                 sx={{
-                  px: 1,
-                  py: 0.5,
-                  borderRadius: 3,
-                  border: `1px solid ${tokens.border}`,
+                  px: 1.1,
+                  py: 0.55,
+                  borderRadius: 999,
+                  border: `1px solid ${tokens.borderStrong}`,
                   bgcolor: tokens.surface,
                   color: tokens.textPrimary,
-                  gap: 1,
-                  '&:hover': { borderColor: tokens.primary, bgcolor: tokens.surface },
+                  gap: 1.1,
+                  '&:hover': { borderColor: tokens.primary, bgcolor: tokens.surfaceSubtle },
                 }}
               >
                 <UserAvatar displayName={user.displayName} imageUrl={user.imageUrl} size={30} />
                 <Typography
                   variant="body2"
                   fontWeight={600}
-                  sx={{ display: { xs: 'none', sm: 'block' }, pr: 0.5 }}
+                  sx={{ display: { xs: 'none', sm: 'block' }, pr: 0.75 }}
                 >
                   {user.displayName}
                 </Typography>
@@ -161,7 +155,7 @@ export function NavBar() {
                 onClose={() => setMenuAnchor(null)}
                 anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                 transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                PaperProps={{ sx: { mt: 1, minWidth: 210, borderRadius: 3, boxShadow: tokens.shadowDropdown } }}
+                PaperProps={{ sx: { mt: 1, minWidth: 215, borderRadius: 3, boxShadow: tokens.shadowDropdown } }}
               >
                 <Box sx={{ px: 2, py: 1.2 }}>
                   <Typography variant="body2" fontWeight={700}>
@@ -198,7 +192,7 @@ export function NavBar() {
                     sx={{ gap: 1.25, py: 1.1 }}
                   >
                     <AddRoundedIcon fontSize="small" />
-                    Host an Event
+                    Create Activity
                   </MenuItem>
                 )}
                 {hasRole('Admin') && (
@@ -209,7 +203,7 @@ export function NavBar() {
                     sx={{ gap: 1.25, py: 1.1 }}
                   >
                     <AdminPanelSettingsOutlinedIcon fontSize="small" />
-                    Admin Console
+                    Admin Control Center
                   </MenuItem>
                 )}
                 <Divider />
@@ -220,12 +214,21 @@ export function NavBar() {
               </Menu>
             </>
           ) : (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Button component={Link} href="/login" variant="outlined" size="small">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.1 }}>
+              <Button component={Link} href="/login" variant="text" size="small" sx={{ color: tokens.textPrimary }}>
                 Sign In
               </Button>
-              <Button component={Link} href="/register" variant="contained" size="small">
-                Get Started
+              <Button
+                component={Link}
+                href="/register"
+                variant="contained"
+                size="small"
+                sx={{
+                  background: 'linear-gradient(135deg, #0EA5E9 0%, #14B8A6 100%)',
+                  px: 2.25,
+                }}
+              >
+                Register
               </Button>
             </Box>
           )}

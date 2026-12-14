@@ -119,6 +119,11 @@ export class ActivityListQueryDto {
   @IsDateString()
   startDate?: string;
 
+  @ApiPropertyOptional({ enum: ['trending', 'soonest', 'price_asc', 'newest'] })
+  @IsOptional()
+  @IsString()
+  sortBy?: 'trending' | 'soonest' | 'price_asc' | 'newest';
+
   @ApiPropertyOptional({ default: 1 })
   @IsOptional()
   @Type(() => Number)

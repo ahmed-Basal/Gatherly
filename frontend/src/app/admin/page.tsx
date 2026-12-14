@@ -6,9 +6,12 @@ import {
   Alert,
   Box,
   Button,
+  Checkbox,
   Chip,
   Container,
+  FormControlLabel,
   Grid,
+  LinearProgress,
   Paper,
   Skeleton,
   Stack,
@@ -23,6 +26,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import AttachMoneyRoundedIcon from '@mui/icons-material/AttachMoneyRounded';
+import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
+import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import { format } from 'date-fns';
 import { apiClient, ApiEnvelope, extractApiError } from '@/core/api/apiClient';
 import { AccountUser, Role } from '@/core/api/types';
@@ -30,6 +38,13 @@ import { useSession } from '@/core/auth/useSession';
 import { useToast } from '@/core/providers/Providers';
 import { useThemeMode } from '@/theme/ThemeModeProvider';
 import { formatPrice } from '@/ui/EventCard';
+
+interface TrackAnalyticsItem {
+  track: string;
+  eventsCount: number;
+  attendeesCount: number;
+  revenueCents: number;
+}
 
 interface AdminDashboardData {
   kpis: {
@@ -42,6 +57,7 @@ interface AdminDashboardData {
     refundedOrdersCount: number;
     waitlistCount: number;
   };
+  trackAnalytics: TrackAnalyticsItem[];
   recentOrders: {
     id: string;
     status: string;
@@ -82,6 +98,13 @@ interface AuditLogResponse {
 
 const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Moderator', 'User'];
 
+const ROLE_COLORS: Record<Role, { bg: string; color: string }> = {
+  Admin: { bg: 'rgba(245, 158, 11, 0.18)', color: '#FBBF24' },
+  Organizer: { bg: 'rgba(14, 165, 233, 0.18)', color: '#38BDF8' },
+  Moderator: { bg: 'rgba(168, 85, 247, 0.18)', color: '#C084FC' },
+  User: { bg: 'rgba(20, 184, 166, 0.18)', color: '#2DD4BF' },
+};
+
 export default function AdminPage() {
   const { hasRole, isLoading: sessionLoading } = useSession();
   const { tokens } = useThemeMode();
@@ -104,7 +127,7 @@ export default function AdminPage() {
 
   const { data: users } = useQuery({
     queryKey: ['admin-users'],
-    enabled: isAdmin && tab === 2,
+    enabled: isAdmin,
     queryFn: async () => {
       const res = await apiClient.get<ApiEnvelope<AccountUser[]>>('/admin/users');
       return res.data.data;
@@ -169,123 +192,236 @@ export default function AdminPage() {
     return (
       <Container maxWidth="md" sx={{ py: 6 }}>
         <Alert severity="error" sx={{ borderRadius: 3 }}>
-          Admin privileges are required to access the Command Center.
+          Admin privileges are required to access the Admin Control Center.
         </Alert>
       </Container>
     );
   }
 
+  const maxTrackAttendees = Math.max(
+    1,
+    ...(dashboard?.trackAnalytics ?? []).map((t) => t.attendeesCount),
+  );
+
   return (
-    <Container maxWidth="lg" sx={{ py: 5 }}>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'flex-start', sm: 'center' }}
-        spacing={2}
-        sx={{ mb: 4 }}
-      >
-        <Box>
-          <Typography variant="h3" sx={{ fontSize: { xs: '1.8rem', md: '2.2rem' } }}>
-            Admin Command Center
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Governance, executive KPIs, atomic refunds, RBAC role control, and immutable audit logs.
-          </Typography>
-        </Box>
-        <Button
-          component="a"
-          href={`${(process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:5000').replace(/\/$/, '')}/admin/queues`}
-          target="_blank"
-          rel="noreferrer"
-          variant="outlined"
+    <Container maxWidth="lg" sx={{ py: 4.5 }}>
+      {/* Header Banner */}
+      <Paper sx={{ p: 3.5, borderRadius: 4, mb: 3.5 }}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          spacing={2}
         >
-          Open Bull Board Queues
-        </Button>
-      </Stack>
+          <Stack direction="row" spacing={2} alignItems="center">
+            <AdminPanelSettingsOutlinedIcon sx={{ fontSize: 36, color: tokens.primary }} />
+            <Box>
+              <Typography variant="h4">Admin Control Center</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
+                Manage RBAC roles, inspect revenue &amp; Stripe refunds, moderate events, and track community analytics.
+              </Typography>
+            </Box>
+          </Stack>
+          <Button
+            component="a"
+            href={`${(process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:5000').replace(/\/$/, '')}/admin/queues`}
+            target="_blank"
+            rel="noreferrer"
+            variant="outlined"
+          >
+            Bull Board Queues
+          </Button>
+        </Stack>
+      </Paper>
 
       {isLoading || !dashboard ? (
         <Skeleton variant="rounded" height={240} sx={{ borderRadius: 4 }} />
       ) : (
         <>
-          <Grid container spacing={2.5} sx={{ mb: 4 }}>
+          {/* 4 Top-Accent KPI Cards (EventHub Style) */}
+          <Grid container spacing={2.5} sx={{ mb: 3.5 }}>
             {[
-              { label: 'Total Members', value: dashboard.kpis.totalUsers },
-              { label: 'Upcoming Events', value: dashboard.kpis.upcomingActivities },
-              { label: 'Paid Tickets', value: dashboard.kpis.ticketsSold },
-              { label: 'Gross Revenue', value: formatPrice(dashboard.kpis.grossRevenueCents, 'USD') },
-              { label: 'Waitlisted Seats', value: dashboard.kpis.waitlistCount },
-              { label: 'Refunded Orders', value: dashboard.kpis.refundedOrdersCount },
+              {
+                label: 'Total Revenue',
+                value: `$${(dashboard.kpis.grossRevenueCents / 100).toFixed(2)}`,
+                accent: tokens.teal,
+                iconBg: tokens.tealSoft,
+                icon: <AttachMoneyRoundedIcon sx={{ color: tokens.teal }} />,
+              },
+              {
+                label: 'Paid Tickets',
+                value: dashboard.kpis.ticketsSold,
+                accent: tokens.amber,
+                iconBg: tokens.amberBg,
+                icon: <ConfirmationNumberOutlinedIcon sx={{ color: tokens.amber }} />,
+              },
+              {
+                label: 'Developers',
+                value: dashboard.kpis.totalUsers,
+                accent: tokens.primary,
+                iconBg: tokens.primarySoft,
+                icon: <GroupsOutlinedIcon sx={{ color: tokens.primary }} />,
+              },
+              {
+                label: 'Active / Cancelled Events',
+                value: `${dashboard.kpis.upcomingActivities} / ${dashboard.kpis.cancelledActivities}`,
+                accent: '#38BDF8',
+                iconBg: 'rgba(56, 189, 248, 0.14)',
+                icon: <EventAvailableOutlinedIcon sx={{ color: '#38BDF8' }} />,
+              },
             ].map((kpi) => (
-              <Grid key={kpi.label} size={{ xs: 6, sm: 4, md: 2 }}>
-                <Paper sx={{ p: 2.25, borderRadius: 3.5 }}>
-                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                    {kpi.label}
-                  </Typography>
-                  <Typography
-                    variant="h5"
-                    className="tabular-nums"
-                    sx={{ mt: 0.5, fontWeight: 800, color: tokens.primaryDeep }}
+              <Grid key={kpi.label} size={{ xs: 12, sm: 6, md: 3 }}>
+                <Paper
+                  sx={{
+                    p: 2.75,
+                    borderRadius: 3.5,
+                    borderTop: `2.5px solid ${kpi.accent}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                      {kpi.label}
+                    </Typography>
+                    <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.75, fontWeight: 800 }}>
+                      {kpi.value}
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 2.5,
+                      bgcolor: kpi.iconBg,
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
                   >
-                    {kpi.value}
-                  </Typography>
+                    {kpi.icon}
+                  </Box>
                 </Paper>
               </Grid>
             ))}
           </Grid>
 
+          {/* Track Attendance & Revenue Analytics */}
+          <Paper sx={{ p: 3, borderRadius: 4, mb: 3.5 }}>
+            <Typography variant="h6" sx={{ mb: 2.5 }}>
+              Track Attendance &amp; Revenue Analytics
+            </Typography>
+            <Grid container spacing={2}>
+              {(dashboard.trackAnalytics ?? []).map((item) => (
+                <Grid key={item.track} size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Paper sx={{ p: 2.25, borderRadius: 3, bgcolor: tokens.surfaceSubtle }}>
+                    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.25 }}>
+                      <Typography variant="subtitle2" fontWeight={700}>
+                        {item.track.toLowerCase()}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        className="tabular-nums"
+                        sx={{ color: tokens.teal, fontWeight: 700 }}
+                      >
+                        {formatPrice(item.revenueCents, 'USD').replace('Free', '$0')} rev
+                      </Typography>
+                    </Stack>
+                    <LinearProgress
+                      variant="determinate"
+                      value={Math.max(18, Math.round((item.attendeesCount / maxTrackAttendees) * 100))}
+                      sx={{
+                        height: 6,
+                        borderRadius: 3,
+                        mb: 1.25,
+                        bgcolor: 'rgba(148, 163, 184, 0.16)',
+                        '& .MuiLinearProgress-bar': { bgcolor: tokens.teal, borderRadius: 3 },
+                      }}
+                    />
+                    <Typography variant="caption" color="text.secondary" className="tabular-nums">
+                      {item.eventsCount} events · {item.attendeesCount} attendees
+                    </Typography>
+                  </Paper>
+                </Grid>
+              ))}
+            </Grid>
+          </Paper>
+
+          {/* Main Governance Tabs */}
           <Paper sx={{ borderRadius: 4, overflow: 'hidden' }}>
             <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ px: 2, borderBottom: `1px solid ${tokens.border}` }}>
-              <Tab label="Events Governance" />
-              <Tab label="Orders & Refunds" />
-              <Tab label="RBAC Users" />
-              <Tab label="Audit Trail" />
+              <Tab label={`Users & Roles (${users?.length ?? dashboard.kpis.totalUsers})`} />
+              <Tab label={`Orders & Refunds (${dashboard.recentOrders.length})`} />
+              <Tab label={`Events Moderation (${dashboard.activities.length})`} />
+              <Tab label="Audit Logs" />
               <Tab label="Email Diagnostics" />
             </Tabs>
 
+            {/* Tab 0: Users & Roles with Checkboxes */}
             {tab === 0 && (
               <TableContainer>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>Event</TableCell>
-                      <TableCell>City</TableCell>
-                      <TableCell>Seats</TableCell>
-                      <TableCell>Status</TableCell>
-                      <TableCell align="right">Action</TableCell>
+                      <TableCell>Developer</TableCell>
+                      <TableCell>Email</TableCell>
+                      <TableCell>Active Roles</TableCell>
+                      <TableCell>Assign Roles</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {dashboard.activities.map((a) => (
-                      <TableRow key={a.id} hover>
+                    {(users ?? []).map((u) => (
+                      <TableRow key={u.id} hover>
                         <TableCell>
-                          <Typography variant="body2" fontWeight={700}>{a.title}</Typography>
+                          <Typography variant="body2" fontWeight={700}>
+                            {u.displayName} {u.isProtectedOwner ? '(Owner)' : ''}
+                          </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            @{a.hostUsername} · {format(new Date(a.date), 'MMM d, yyyy')}
+                            @{u.username}
                           </Typography>
                         </TableCell>
-                        <TableCell>{a.city}</TableCell>
-                        <TableCell className="tabular-nums">
-                          {a.attendeeCount}/{a.maxCapacity}
+                        <TableCell>{u.email}</TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={0.75} flexWrap="wrap">
+                            {u.roles.map((r) => (
+                              <Chip
+                                key={r}
+                                size="small"
+                                label={r}
+                                sx={{
+                                  height: 24,
+                                  bgcolor: ROLE_COLORS[r].bg,
+                                  color: ROLE_COLORS[r].color,
+                                }}
+                              />
+                            ))}
+                          </Stack>
                         </TableCell>
                         <TableCell>
-                          <Chip
-                            size="small"
-                            label={a.isCancelled ? 'Cancelled' : 'Active'}
-                            sx={{
-                              bgcolor: a.isCancelled ? tokens.roseBg : tokens.primarySoft,
-                              color: a.isCancelled ? tokens.rose : tokens.primaryDeep,
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <Button
-                            size="small"
-                            variant="outlined"
-                            color={a.isCancelled ? 'primary' : 'error'}
-                            onClick={() => toggleCancelMutation.mutate(a.id)}
-                          >
-                            {a.isCancelled ? 'Reactivate' : 'Cancel'}
-                          </Button>
+                          <Stack direction="row" flexWrap="wrap" spacing={0.5}>
+                            {ALL_ROLES.map((role) => {
+                              const checked = u.roles.includes(role);
+                              return (
+                                <FormControlLabel
+                                  key={role}
+                                  label={<Typography variant="caption">{role}</Typography>}
+                                  control={
+                                    <Checkbox
+                                      size="small"
+                                      checked={checked}
+                                      disabled={role === 'User' || toggleRoleMutation.isPending}
+                                      onChange={() => {
+                                        const next = checked
+                                          ? u.roles.filter((r) => r !== role)
+                                          : [...u.roles, role];
+                                        toggleRoleMutation.mutate({ username: u.username, roles: next });
+                                      }}
+                                    />
+                                  }
+                                />
+                              );
+                            })}
+                          </Stack>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -294,6 +430,7 @@ export default function AdminPage() {
               </TableContainer>
             )}
 
+            {/* Tab 1: Orders & Refunds */}
             {tab === 1 && (
               <TableContainer>
                 <Table size="small">
@@ -337,54 +474,51 @@ export default function AdminPage() {
               </TableContainer>
             )}
 
+            {/* Tab 2: Events Moderation */}
             {tab === 2 && (
               <TableContainer>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>User</TableCell>
-                      <TableCell>Email</TableCell>
-                      <TableCell>Toggle Roles</TableCell>
+                      <TableCell>Event</TableCell>
+                      <TableCell>City</TableCell>
+                      <TableCell>Seats</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell align="right">Action</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {(users ?? []).map((u) => (
-                      <TableRow key={u.id} hover>
+                    {dashboard.activities.map((a) => (
+                      <TableRow key={a.id} hover>
                         <TableCell>
-                          <Typography variant="body2" fontWeight={700}>
-                            {u.displayName} {u.isProtectedOwner ? '(Owner)' : ''}
-                          </Typography>
+                          <Typography variant="body2" fontWeight={700}>{a.title}</Typography>
                           <Typography variant="caption" color="text.secondary">
-                            @{u.username}
+                            @{a.hostUsername} · {format(new Date(a.date), 'MMM d, yyyy')}
                           </Typography>
                         </TableCell>
-                        <TableCell>{u.email}</TableCell>
+                        <TableCell>{a.city}</TableCell>
+                        <TableCell className="tabular-nums">
+                          {a.attendeeCount}/{a.maxCapacity}
+                        </TableCell>
                         <TableCell>
-                          <Stack direction="row" spacing={1} flexWrap="wrap">
-                            {ALL_ROLES.map((role) => {
-                              const active = u.roles.includes(role);
-                              return (
-                                <Chip
-                                  key={role}
-                                  size="small"
-                                  label={role}
-                                  clickable={role !== 'User'}
-                                  onClick={() => {
-                                    if (role === 'User') return;
-                                    const next = active
-                                      ? u.roles.filter((r) => r !== role)
-                                      : [...u.roles, role];
-                                    toggleRoleMutation.mutate({ username: u.username, roles: next });
-                                  }}
-                                  sx={{
-                                    bgcolor: active ? tokens.primarySoft : tokens.surfaceSubtle,
-                                    color: active ? tokens.primaryDeep : tokens.textMuted,
-                                    border: `1px solid ${active ? tokens.primary : tokens.border}`,
-                                  }}
-                                />
-                              );
-                            })}
-                          </Stack>
+                          <Chip
+                            size="small"
+                            label={a.isCancelled ? 'Cancelled' : 'Active'}
+                            sx={{
+                              bgcolor: a.isCancelled ? tokens.roseBg : tokens.tealSoft,
+                              color: a.isCancelled ? tokens.rose : tokens.teal,
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            color={a.isCancelled ? 'primary' : 'error'}
+                            onClick={() => toggleCancelMutation.mutate(a.id)}
+                          >
+                            {a.isCancelled ? 'Reactivate' : 'Cancel'}
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -393,6 +527,7 @@ export default function AdminPage() {
               </TableContainer>
             )}
 
+            {/* Tab 3: Audit Logs */}
             {tab === 3 && (
               <TableContainer>
                 <Table size="small">
@@ -408,7 +543,11 @@ export default function AdminPage() {
                     {(auditLogs?.items ?? []).map((log) => (
                       <TableRow key={log.id} hover>
                         <TableCell>
-                          <Chip size="small" label={log.action} sx={{ bgcolor: tokens.primarySoft, color: tokens.primaryDeep }} />
+                          <Chip
+                            size="small"
+                            label={log.action}
+                            sx={{ bgcolor: tokens.primarySoft, color: tokens.primaryDeep }}
+                          />
                         </TableCell>
                         <TableCell>@{log.actorUsername}</TableCell>
                         <TableCell className="mono-code">
@@ -424,13 +563,14 @@ export default function AdminPage() {
               </TableContainer>
             )}
 
+            {/* Tab 4: Email Diagnostics */}
             {tab === 4 && (
               <Box sx={{ p: 3.5, maxWidth: 480 }}>
                 <Typography variant="h6" sx={{ mb: 1 }}>
                   Email Delivery Diagnostics
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-                  Dispatch a live test email through Brevo API or local Mailpit SMTP (view inbox at port 8025).
+                  Dispatch a live test email through Brevo API or local Mailpit SMTP (port 8025).
                 </Typography>
                 <Stack direction="row" spacing={1.5}>
                   <TextField

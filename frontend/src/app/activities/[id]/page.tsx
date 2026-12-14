@@ -20,15 +20,23 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
 import CloudUploadOutlinedIcon from '@mui/icons-material/CloudUploadOutlined';
 import { format, formatDistanceToNow } from 'date-fns';
 import { io, Socket } from 'socket.io-client';
-import { apiClient, ApiEnvelope, extractApiError, getEventTags, resolveEventCoverUrl } from '@/core/api/apiClient';
+import {
+  apiClient,
+  ApiEnvelope,
+  extractApiError,
+  getEventTags,
+  resolveEventCoverUrl,
+} from '@/core/api/apiClient';
 import { ActivityItem, CommentItem } from '@/core/api/types';
 import { useSession } from '@/core/auth/useSession';
 import { useToast } from '@/core/providers/Providers';
@@ -48,6 +56,8 @@ export default function ActivityDetailsPage() {
 
   const [commentBody, setCommentBody] = useState('');
   const [liveComments, setLiveComments] = useState<CommentItem[]>([]);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [showMap, setShowMap] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -59,7 +69,6 @@ export default function ActivityDetailsPage() {
     },
   });
 
-  // Load initial Q&A comments
   const { data: initialComments } = useQuery({
     queryKey: ['comments', activity?.id],
     enabled: Boolean(activity?.id),
@@ -75,7 +84,6 @@ export default function ActivityDetailsPage() {
     if (initialComments) setLiveComments(initialComments);
   }, [initialComments]);
 
-  // Connect to Socket.IO /comments using a 30s single-use opaque ticket (zero JWT in URL)
   useEffect(() => {
     if (!activity?.id) return;
     let active = true;
@@ -99,6 +107,9 @@ export default function ActivityDetailsPage() {
         query: { activityId: activity.id },
       });
 
+      socket.on('connect', () => setWsConnected(true));
+      socket.on('disconnect', () => setWsConnected(false));
+
       socket.on('LoadComments', (history: CommentItem[]) => {
         if (Array.isArray(history)) setLiveComments(history);
       });
@@ -115,6 +126,7 @@ export default function ActivityDetailsPage() {
     void connectSocket();
     return () => {
       active = false;
+      setWsConnected(false);
       socketRef.current?.disconnect();
       socketRef.current = null;
     };
@@ -131,7 +143,7 @@ export default function ActivityDetailsPage() {
       await queryClient.invalidateQueries({ queryKey: ['activity', id] });
       const messages: Record<string, string> = {
         joined: 'Seat confirmed! You are registered for this event.',
-        left: 'You left this event. Any next waitlisted member has been promoted.',
+        left: 'Attendance cancelled. Next waitlisted member has been promoted.',
         waitlisted: `Added to FIFO waitlist at position #${data.waitlistPosition}.`,
         left_waitlist: 'Removed from the waitlist.',
         cancelled: 'Event marked as cancelled.',
@@ -196,7 +208,7 @@ export default function ActivityDetailsPage() {
   if (isLoading || !activity) {
     return (
       <Container maxWidth="lg" sx={{ py: 5 }}>
-        <Skeleton variant="rounded" height={240} sx={{ borderRadius: 4, mb: 3 }} />
+        <Skeleton variant="rounded" height={280} sx={{ borderRadius: 4, mb: 3 }} />
         <Skeleton variant="rounded" height={340} sx={{ borderRadius: 4 }} />
       </Container>
     );
@@ -208,116 +220,160 @@ export default function ActivityDetailsPage() {
   const tags = getEventTags(activity.category);
 
   return (
-    <Container maxWidth="lg" sx={{ py: 5 }}>
+    <Container maxWidth="lg" sx={{ py: 4.5 }}>
       {activity.isCancelled && (
         <Alert severity="error" sx={{ mb: 3, borderRadius: 3 }}>
           This event is currently cancelled. Attendees have been notified.
         </Alert>
       )}
 
-      {/* Event Header Banner */}
-      <Paper sx={{ overflow: 'hidden', borderRadius: 4, mb: 4 }}>
-        <Box
-          sx={{
-            position: 'relative',
-            minHeight: 270,
-            p: { xs: 3, md: 5 },
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            background: `url(${coverUrl}) center/cover no-repeat`,
-          }}
-        >
-          <Box
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'linear-gradient(180deg, rgba(6,24,18,0.28) 0%, rgba(6,24,18,0.58) 55%, rgba(6,24,18,0.88) 100%)',
-            }}
-          />
-
-          <Box sx={{ position: 'relative', zIndex: 1 }}>
-            <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ mb: 2 }}>
-              <Chip label={activity.category} size="small" sx={{ bgcolor: '#FFFFFF', color: '#064E3B', fontWeight: 700 }} />
-              <Chip
-                className="tabular-nums"
-                label={formatPrice(activity.priceCents, activity.currency)}
-                size="small"
-                sx={{ bgcolor: '#ECFDF5', color: '#047857', fontWeight: 700 }}
+      <Grid container spacing={3.5} alignItems="flex-start">
+        {/* Left Column: Hero Banner + Info Card + Live Chat */}
+        <Grid size={{ xs: 12, lg: 8 }}>
+          <Paper sx={{ overflow: 'hidden', borderRadius: 4, mb: 3 }}>
+            <Box
+              sx={{
+                position: 'relative',
+                minHeight: 280,
+                p: { xs: 3, md: 4 },
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'flex-end',
+                background: `url(${coverUrl}) center/cover no-repeat`,
+              }}
+            >
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(10,14,26,0.25) 0%, rgba(10,14,26,0.72) 55%, rgba(10,14,26,0.95) 100%)',
+                }}
               />
-              {tags.map((t) => (
-                <Chip
-                  key={t}
-                  label={t}
-                  size="small"
-                  sx={{ bgcolor: 'rgba(255,255,255,0.16)', color: '#ECFDF5', backdropFilter: 'blur(4px)' }}
-                />
-              ))}
-              {activity.isGoing && (
-                <Chip label="Confirmed Seat" size="small" sx={{ bgcolor: '#10B981', color: '#042218' }} />
-              )}
-              {activity.isWaitlisted && (
-                <Chip
-                  label={`Waitlist #${activity.waitlistPosition}`}
-                  size="small"
-                  sx={{ bgcolor: '#FEF3C7', color: '#92400E' }}
-                />
-              )}
-            </Stack>
 
-            <Typography variant="h2" sx={{ color: '#FFFFFF', fontSize: { xs: '1.75rem', md: '2.45rem' } }}>
-              {activity.title}
-            </Typography>
-
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} sx={{ mt: 2, color: '#D1FAE5' }}>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <CalendarTodayOutlinedIcon fontSize="small" />
-                <Typography variant="body2" fontWeight={600} className="tabular-nums">
-                  {format(new Date(activity.date), 'EEEE, MMMM d, yyyy · h:mm a')}
-                </Typography>
-              </Stack>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <LocationOnOutlinedIcon fontSize="small" />
-                <Typography variant="body2" fontWeight={600}>
-                  {activity.venue}, {activity.city}
-                </Typography>
-              </Stack>
-            </Stack>
-          </Box>
-        </Box>
-
-        {/* Action Strip */}
-        <Box
-          sx={{
-            px: { xs: 3, md: 5 },
-            py: 2.5,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 2,
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            bgcolor: tokens.surface,
-          }}
-        >
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            <UserAvatar displayName={activity.hostDisplayName} imageUrl={activity.hostImageUrl} size={40} />
-            <Box>
-              <Typography variant="caption" color="text.secondary" display="block">
-                Hosted by
-              </Typography>
-              <Link
-                href={`/profiles/${activity.hostUsername}`}
-                style={{ color: tokens.textPrimary, fontWeight: 700, textDecoration: 'none' }}
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'flex-start', sm: 'flex-end' }}
+                spacing={2}
+                sx={{ position: 'relative', zIndex: 1 }}
               >
-                {activity.hostDisplayName}
-              </Link>
-            </Box>
-          </Stack>
+                <Box>
+                  <Typography variant="h2" sx={{ color: '#FFFFFF', fontSize: { xs: '1.65rem', md: '2.15rem' } }}>
+                    {activity.title}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: '#CBD5E1', mt: 0.75 }} className="tabular-nums">
+                    {format(new Date(activity.date), 'dd MMM yyyy · h:mm a')}
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: '#94A3B8', mt: 0.35 }}>
+                    Hosted by{' '}
+                    <Link
+                      href={`/profiles/${activity.hostUsername}`}
+                      style={{ color: '#38BDF8', fontWeight: 700, textDecoration: 'none' }}
+                    >
+                      {activity.hostDisplayName}
+                    </Link>
+                  </Typography>
 
-          <Stack direction="row" spacing={1.25} flexWrap="wrap">
+                  <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ mt: 1.5 }}>
+                    {tags.map((t) => (
+                      <Chip
+                        key={t}
+                        label={t}
+                        size="small"
+                        sx={{
+                          height: 24,
+                          bgcolor: 'rgba(14, 165, 233, 0.18)',
+                          color: '#7DD3FC',
+                          border: '1px solid rgba(56, 189, 248, 0.3)',
+                        }}
+                      />
+                    ))}
+                  </Stack>
+                </Box>
+
+                <Stack direction="row" spacing={1} flexWrap="wrap">
+                  {!user ? (
+                    <Button component={Link} href={`/login?next=/activities/${activity.id}`} variant="contained">
+                      Sign In to Register
+                    </Button>
+                  ) : activity.isHost ? (
+                    <Button
+                      variant="contained"
+                      color={activity.isCancelled ? 'primary' : 'error'}
+                      disabled={attendMutation.isPending}
+                      onClick={() => attendMutation.mutate()}
+                    >
+                      {activity.isCancelled ? 'Reactivate Event' : 'Cancel Event'}
+                    </Button>
+                  ) : activity.isGoing ? (
+                    activity.priceCents > 0 ? (
+                      <Button
+                        component={Link}
+                        href="/tickets"
+                        variant="contained"
+                        startIcon={<ConfirmationNumberOutlinedIcon />}
+                      >
+                        View Ticket Pass
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="contained"
+                        color="error"
+                        disabled={attendMutation.isPending}
+                        onClick={() => attendMutation.mutate()}
+                      >
+                        Cancel Attendance
+                      </Button>
+                    )
+                  ) : activity.isWaitlisted ? (
+                    <Button
+                      variant="outlined"
+                      color="warning"
+                      disabled={attendMutation.isPending}
+                      onClick={() => attendMutation.mutate()}
+                    >
+                      Leave Waitlist (#{activity.waitlistPosition})
+                    </Button>
+                  ) : activity.isSoldOut ? (
+                    <Button
+                      variant="contained"
+                      color="warning"
+                      disabled={attendMutation.isPending || activity.isCancelled}
+                      onClick={() => attendMutation.mutate()}
+                    >
+                      Join FIFO Waitlist
+                    </Button>
+                  ) : activity.priceCents > 0 ? (
+                    <Button
+                      variant="contained"
+                      startIcon={<ConfirmationNumberOutlinedIcon />}
+                      disabled={checkoutMutation.isPending || activity.isCancelled}
+                      onClick={() => checkoutMutation.mutate()}
+                    >
+                      {checkoutMutation.isPending
+                        ? 'Reserving Seat...'
+                        : `Buy Ticket (${formatPrice(activity.priceCents, activity.currency)})`}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="contained"
+                      disabled={attendMutation.isPending || activity.isCancelled}
+                      onClick={() => attendMutation.mutate()}
+                    >
+                      Reserve Free Seat
+                    </Button>
+                  )}
+                </Stack>
+              </Stack>
+            </Box>
+
             {canManage && (
-              <>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{ px: 3, py: 1.75, bgcolor: tokens.surfaceSubtle, borderTop: `1px solid ${tokens.border}` }}
+              >
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -326,6 +382,7 @@ export default function ActivityDetailsPage() {
                   onChange={handleCoverUpload}
                 />
                 <Button
+                  size="small"
                   variant="outlined"
                   startIcon={<CloudUploadOutlinedIcon />}
                   onClick={() => fileInputRef.current?.click()}
@@ -333,6 +390,7 @@ export default function ActivityDetailsPage() {
                   Upload Cover
                 </Button>
                 <Button
+                  size="small"
                   component={Link}
                   href={`/manage/${activity.id}`}
                   variant="outlined"
@@ -340,108 +398,78 @@ export default function ActivityDetailsPage() {
                 >
                   Edit Event
                 </Button>
-              </>
+              </Stack>
             )}
-
-            {!user ? (
-              <Button component={Link} href={`/login?next=/activities/${activity.id}`} variant="contained">
-                Sign In to Register
-              </Button>
-            ) : activity.isHost ? (
-              <Button
-                variant={activity.isCancelled ? 'contained' : 'outlined'}
-                color={activity.isCancelled ? 'primary' : 'error'}
-                disabled={attendMutation.isPending}
-                onClick={() => attendMutation.mutate()}
-              >
-                {activity.isCancelled ? 'Reactivate Event' : 'Cancel Event'}
-              </Button>
-            ) : activity.isGoing ? (
-              activity.priceCents > 0 ? (
-                <Button
-                  component={Link}
-                  href="/tickets"
-                  variant="contained"
-                  startIcon={<ConfirmationNumberOutlinedIcon />}
-                >
-                  View Ticket Pass
-                </Button>
-              ) : (
-                <Button
-                  variant="outlined"
-                  color="error"
-                  disabled={attendMutation.isPending}
-                  onClick={() => attendMutation.mutate()}
-                >
-                  Cancel RSVP
-                </Button>
-              )
-            ) : activity.isWaitlisted ? (
-              <Button
-                variant="outlined"
-                color="warning"
-                disabled={attendMutation.isPending}
-                onClick={() => attendMutation.mutate()}
-              >
-                Leave Waitlist (#{activity.waitlistPosition})
-              </Button>
-            ) : activity.isSoldOut ? (
-              <Button
-                variant="contained"
-                color="warning"
-                disabled={attendMutation.isPending || activity.isCancelled}
-                onClick={() => attendMutation.mutate()}
-              >
-                Join FIFO Waitlist
-              </Button>
-            ) : activity.priceCents > 0 ? (
-              <Button
-                variant="contained"
-                startIcon={<ConfirmationNumberOutlinedIcon />}
-                disabled={checkoutMutation.isPending || activity.isCancelled}
-                onClick={() => checkoutMutation.mutate()}
-              >
-                {checkoutMutation.isPending
-                  ? 'Reserving Seat...'
-                  : `Buy Ticket (${formatPrice(activity.priceCents, activity.currency)})`}
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                disabled={attendMutation.isPending || activity.isCancelled}
-                onClick={() => attendMutation.mutate()}
-              >
-                Reserve Free Seat
-              </Button>
-            )}
-          </Stack>
-        </Box>
-      </Paper>
-
-      <Grid container spacing={3.5}>
-        {/* Main Column */}
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Paper sx={{ p: 3.5, borderRadius: 4, mb: 3.5 }}>
-            <Typography variant="h5" sx={{ mb: 1.5 }}>
-              About this Event
-            </Typography>
-            <Typography
-              variant="body1"
-              color="text.secondary"
-              sx={{ whiteSpace: 'pre-line', lineHeight: 1.75 }}
-            >
-              {activity.description}
-            </Typography>
           </Paper>
 
-          {/* Live Socket.IO Q&A Thread */}
-          <Paper sx={{ p: 3.5, borderRadius: 4 }}>
+          {/* Info Rows Card (EventHub Style) */}
+          <Paper sx={{ borderRadius: 4, mb: 3, overflow: 'hidden' }}>
+            <Stack direction="row" spacing={2} alignItems="flex-start" sx={{ p: 2.75 }}>
+              <InfoOutlinedIcon sx={{ color: tokens.primary, mt: 0.25 }} />
+              <Typography variant="body1" color="text.primary" sx={{ lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+                {activity.description}
+              </Typography>
+            </Stack>
+            <Divider />
+            <Stack direction="row" spacing={2} alignItems="center" sx={{ p: 2.5 }}>
+              <CalendarTodayOutlinedIcon sx={{ color: tokens.teal }} />
+              <Typography variant="body2" fontWeight={600} className="tabular-nums">
+                {format(new Date(activity.date), 'dd MMM yyyy · h:mm a')}
+              </Typography>
+            </Stack>
+            <Divider />
+            <Stack
+              direction="row"
+              spacing={2}
+              alignItems="center"
+              justifyContent="space-between"
+              sx={{ p: 2.5 }}
+            >
+              <Stack direction="row" spacing={2} alignItems="center">
+                <LocationOnOutlinedIcon sx={{ color: tokens.rose }} />
+                <Typography variant="body2" fontWeight={600}>
+                  {activity.venue}, {activity.city}
+                </Typography>
+              </Stack>
+              <Button size="small" variant="outlined" onClick={() => setShowMap((v) => !v)}>
+                {showMap ? 'Hide Map' : 'Show Map'}
+              </Button>
+            </Stack>
+            {showMap && (
+              <Box sx={{ p: 2, pt: 0 }}>
+                <EventMap
+                  points={[
+                    {
+                      id: activity.id,
+                      title: activity.title,
+                      city: activity.city,
+                      venue: activity.venue,
+                      latitude: activity.latitude,
+                      longitude: activity.longitude,
+                    },
+                  ]}
+                  height={260}
+                  zoom={13}
+                />
+              </Box>
+            )}
+          </Paper>
+
+          {/* Chat About This Event (Socket.IO Real-Time) */}
+          <Paper sx={{ p: 3, borderRadius: 4 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2.5 }}>
-              <Typography variant="h5">Live Q&amp;A Discussion</Typography>
+              <Stack direction="row" spacing={1.25} alignItems="center">
+                <ChatBubbleOutlineRoundedIcon sx={{ color: tokens.primary }} />
+                <Typography variant="h6">Chat about this event</Typography>
+              </Stack>
               <Chip
-                label="Real-Time Socket.IO"
                 size="small"
-                sx={{ bgcolor: tokens.primarySoft, color: tokens.primaryDeep }}
+                label={wsConnected ? '● Live Socket.IO' : '● Ready'}
+                sx={{
+                  bgcolor: wsConnected ? tokens.tealSoft : tokens.surfaceSubtle,
+                  color: wsConnected ? tokens.teal : tokens.textSecondary,
+                  border: `1px solid ${wsConnected ? 'rgba(20,184,166,0.35)' : tokens.border}`,
+                }}
               />
             </Stack>
 
@@ -456,23 +484,27 @@ export default function ActivityDetailsPage() {
                 sx={{ mb: 3 }}
               >
                 <Stack direction="row" spacing={1.5} alignItems="flex-start">
-                  <TextField
-                    fullWidth
-                    multiline
-                    minRows={2}
-                    placeholder="Ask the speaker a question or share a tip with attendees..."
-                    value={commentBody}
-                    onChange={(e) => setCommentBody(e.target.value)}
-                  />
-                  <Button
-                    type="submit"
-                    variant="contained"
-                    endIcon={<SendRoundedIcon />}
-                    disabled={postCommentMutation.isPending || !commentBody.trim()}
-                    sx={{ height: 42, px: 2.5 }}
-                  >
-                    Post
-                  </Button>
+                  <UserAvatar displayName={user.displayName} imageUrl={user.imageUrl} size={38} />
+                  <Box sx={{ flex: 1 }}>
+                    <TextField
+                      fullWidth
+                      multiline
+                      minRows={2}
+                      placeholder="Ask the speaker a question or share a tip with attendees..."
+                      value={commentBody}
+                      onChange={(e) => setCommentBody(e.target.value)}
+                    />
+                    <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1.25 }}>
+                      <Button
+                        type="submit"
+                        variant="contained"
+                        endIcon={<SendRoundedIcon />}
+                        disabled={postCommentMutation.isPending || !commentBody.trim()}
+                      >
+                        Post
+                      </Button>
+                    </Stack>
+                  </Box>
                 </Stack>
               </Box>
             ) : (
@@ -488,10 +520,10 @@ export default function ActivityDetailsPage() {
 
             {liveComments.length === 0 ? (
               <Typography variant="body2" color="text.secondary">
-                No questions yet. Be the first to kick off the conversation!
+                No messages yet. Start the discussion!
               </Typography>
             ) : (
-              <Stack spacing={2.5}>
+              <Stack spacing={2.25}>
                 {liveComments.map((c) => (
                   <Stack key={c.id} direction="row" spacing={1.5} alignItems="flex-start">
                     <UserAvatar displayName={c.displayName} imageUrl={c.imageUrl} size={36} />
@@ -499,14 +531,18 @@ export default function ActivityDetailsPage() {
                       <Stack direction="row" spacing={1} alignItems="center">
                         <Link
                           href={`/profiles/${c.username}`}
-                          style={{ color: tokens.textPrimary, fontWeight: 700, textDecoration: 'none', fontSize: '0.9rem' }}
+                          style={{ color: tokens.textPrimary, fontWeight: 700, textDecoration: 'none', fontSize: '0.92rem' }}
                         >
                           {c.displayName}
                         </Link>
                         {c.roles.includes('Moderator') && (
-                          <Chip label="Mod" size="small" sx={{ height: 20, fontSize: '0.7rem', bgcolor: tokens.primarySoft, color: tokens.primaryDeep }} />
+                          <Chip
+                            label="Mod"
+                            size="small"
+                            sx={{ height: 20, fontSize: '0.7rem', bgcolor: tokens.tealSoft, color: tokens.teal }}
+                          />
                         )}
-                        <Typography variant="caption" color="text.disabled">
+                        <Typography variant="caption" color="text.secondary">
                           {formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}
                         </Typography>
                       </Stack>
@@ -521,10 +557,64 @@ export default function ActivityDetailsPage() {
           </Paper>
         </Grid>
 
-        {/* Sidebar */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 3, borderRadius: 4, mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 1.5 }}>
+        {/* Right Sidebar: Gradient Attendees Card + Capacity */}
+        <Grid size={{ xs: 12, lg: 4 }}>
+          <Paper sx={{ borderRadius: 4, overflow: 'hidden', mb: 3 }}>
+            <Box
+              sx={{
+                py: 1.75,
+                px: 2.5,
+                textAlign: 'center',
+                background: 'linear-gradient(90deg, #0EA5E9 0%, #14B8A6 100%)',
+                color: '#FFFFFF',
+              }}
+            >
+              <Typography variant="subtitle1" fontWeight={800} className="tabular-nums">
+                {activity.attendeeCount} {activity.attendeeCount === 1 ? 'person' : 'people'} going
+              </Typography>
+            </Box>
+
+            <Box sx={{ p: 2.5 }}>
+              <Stack spacing={2}>
+                {activity.attendees.map((att) => (
+                  <Stack
+                    key={att.userId}
+                    component={Link}
+                    href={`/profiles/${att.username}`}
+                    direction="row"
+                    spacing={1.5}
+                    alignItems="center"
+                    sx={{ textDecoration: 'none', color: 'inherit' }}
+                  >
+                    <UserAvatar displayName={att.displayName} imageUrl={att.imageUrl} size={42} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="body2" fontWeight={700} noWrap>
+                        {att.displayName}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: tokens.teal }}>
+                        @{att.username}
+                      </Typography>
+                    </Box>
+                    {att.isHost && (
+                      <Chip
+                        label="Host"
+                        size="small"
+                        sx={{
+                          bgcolor: tokens.primarySoft,
+                          color: tokens.primaryDeep,
+                          border: `1px solid ${tokens.primarySoftBorder}`,
+                          height: 24,
+                        }}
+                      />
+                    )}
+                  </Stack>
+                ))}
+              </Stack>
+            </Box>
+          </Paper>
+
+          <Paper sx={{ p: 2.75, borderRadius: 4 }}>
+            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.25 }}>
               Seat Availability
             </Typography>
             <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
@@ -542,75 +632,17 @@ export default function ActivityDetailsPage() {
                 height: 8,
                 borderRadius: 4,
                 bgcolor: tokens.surfaceSubtle,
-                '& .MuiLinearProgress-bar': { bgcolor: tokens.primary, borderRadius: 4 },
+                '& .MuiLinearProgress-bar': {
+                  background: 'linear-gradient(90deg, #0EA5E9 0%, #14B8A6 100%)',
+                  borderRadius: 4,
+                },
               }}
             />
-            {activity.activePendingOrders > 0 && (
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                {activity.activePendingOrders} seat(s) temporarily held in active checkouts.
-              </Typography>
-            )}
             {activity.waitlistCount > 0 && (
-              <Typography variant="caption" sx={{ mt: 0.5, display: 'block', color: tokens.amber, fontWeight: 600 }}>
-                {activity.waitlistCount} member(s) on FIFO waitlist.
+              <Typography variant="caption" sx={{ mt: 1, display: 'block', color: tokens.amber, fontWeight: 600 }}>
+                {activity.waitlistCount} member(s) queued on FIFO waitlist.
               </Typography>
             )}
-          </Paper>
-
-          <Paper sx={{ p: 2, borderRadius: 4, mb: 3 }}>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ px: 1, pb: 1.25 }}>
-              Venue Location
-            </Typography>
-            <EventMap
-              points={[
-                {
-                  id: activity.id,
-                  title: activity.title,
-                  city: activity.city,
-                  venue: activity.venue,
-                  latitude: activity.latitude,
-                  longitude: activity.longitude,
-                },
-              ]}
-              height={220}
-              zoom={13}
-            />
-          </Paper>
-
-          <Paper sx={{ p: 3, borderRadius: 4 }}>
-            <Typography variant="h6" sx={{ mb: 2 }}>
-              Attendees ({activity.attendeeCount})
-            </Typography>
-            <Stack spacing={1.5}>
-              {activity.attendees.map((att) => (
-                <Stack
-                  key={att.userId}
-                  component={Link}
-                  href={`/profiles/${att.username}`}
-                  direction="row"
-                  spacing={1.25}
-                  alignItems="center"
-                  sx={{ textDecoration: 'none', color: 'inherit' }}
-                >
-                  <UserAvatar displayName={att.displayName} imageUrl={att.imageUrl} size={34} />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" fontWeight={600} noWrap>
-                      {att.displayName}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      @{att.username}
-                    </Typography>
-                  </Box>
-                  {att.isHost && (
-                    <Chip
-                      label="Host"
-                      size="small"
-                      sx={{ bgcolor: tokens.primarySoft, color: tokens.primaryDeep, height: 22 }}
-                    />
-                  )}
-                </Stack>
-              ))}
-            </Stack>
           </Paper>
         </Grid>
       </Grid>

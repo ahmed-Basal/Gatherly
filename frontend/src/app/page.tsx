@@ -19,8 +19,9 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded';
-import BoltRoundedIcon from '@mui/icons-material/BoltRounded';
+import TerminalRoundedIcon from '@mui/icons-material/TerminalRounded';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
+import LocalFireDepartmentRoundedIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import { format } from 'date-fns';
 import { apiClient, ApiEnvelope, getEventTags, resolveEventCoverUrl } from '@/core/api/apiClient';
 import { ActivityItem, HomePageData } from '@/core/api/types';
@@ -63,11 +64,10 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
         borderRadius: 4,
         overflow: 'hidden',
         bgcolor: tokens.surface,
-        border: `1px solid ${tokens.borderStrong}`,
-        boxShadow: tokens.shadowCardHover,
+        border: '1px solid rgba(20, 184, 166, 0.55)',
+        boxShadow: '0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 28px rgba(14, 165, 233, 0.22)',
       }}
     >
-      {/* Top Pass Header */}
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -75,35 +75,34 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
         sx={{
           px: 2.5,
           py: 1.5,
-          bgcolor: tokens.surfaceSubtle,
           borderBottom: `1px solid ${tokens.border}`,
         }}
       >
         <Stack direction="row" spacing={1} alignItems="center">
-          <ConfirmationNumberOutlinedIcon sx={{ fontSize: 17, color: tokens.primary }} />
+          <ConfirmationNumberOutlinedIcon sx={{ fontSize: 17, color: tokens.primaryDeep }} />
           <Typography
             variant="caption"
-            sx={{ fontWeight: 800, letterSpacing: '0.08em', color: tokens.textSecondary }}
+            sx={{ fontWeight: 800, letterSpacing: '0.1em', color: tokens.textSecondary }}
           >
             FLAGSHIP MEETUP PASS
           </Typography>
         </Stack>
         <Chip
-          label={`NEXT UP · ${formatPrice(activity.priceCents, activity.currency).toUpperCase()}`}
+          icon={<LocalFireDepartmentRoundedIcon sx={{ fontSize: '14px !important', color: '#FB7185 !important' }} />}
+          label={`HOT #1 · ${formatPrice(activity.priceCents, activity.currency).toUpperCase()}`}
           size="small"
           sx={{
             height: 24,
             fontWeight: 800,
             fontSize: '0.7rem',
-            bgcolor: tokens.primarySoft,
-            color: tokens.primaryDeep,
-            border: `1px solid ${tokens.primarySoftBorder}`,
+            bgcolor: tokens.roseBg,
+            color: '#FDA4AF',
+            border: '1px solid rgba(244, 63, 94, 0.4)',
           }}
         />
       </Stack>
 
-      {/* Real Event Crowd Photo */}
-      <Box sx={{ position: 'relative', height: 210, overflow: 'hidden' }}>
+      <Box sx={{ position: 'relative', height: 196, overflow: 'hidden' }}>
         <Box
           component="img"
           src={coverUrl}
@@ -114,7 +113,7 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
           sx={{
             position: 'absolute',
             inset: 0,
-            background: 'linear-gradient(180deg, rgba(6,24,18,0.18) 0%, rgba(6,24,18,0.68) 100%)',
+            background: 'linear-gradient(180deg, rgba(10,14,26,0.2) 0%, rgba(19,26,45,0.92) 100%)',
           }}
         />
         <Box
@@ -125,13 +124,14 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
             px: 1.4,
             py: 0.75,
             borderRadius: 2,
-            bgcolor: 'rgba(255, 255, 255, 0.94)',
-            color: '#064E3B',
+            bgcolor: 'rgba(10, 14, 26, 0.85)',
+            border: '1px solid rgba(56, 189, 248, 0.35)',
+            color: '#FFFFFF',
             textAlign: 'center',
             minWidth: 52,
           }}
         >
-          <Typography variant="caption" sx={{ display: 'block', fontWeight: 800, lineHeight: 1, fontSize: '0.66rem' }}>
+          <Typography variant="caption" sx={{ display: 'block', fontWeight: 800, lineHeight: 1, fontSize: '0.65rem', color: '#38BDF8' }}>
             {format(eventDate, 'MMM').toUpperCase()}
           </Typography>
           <Typography variant="h6" className="tabular-nums" sx={{ fontWeight: 800, lineHeight: 1.15 }}>
@@ -140,9 +140,8 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
         </Box>
       </Box>
 
-      {/* Pass Body + Live Countdown */}
-      <Box sx={{ p: 2.75 }}>
-        <Typography variant="h6" sx={{ fontSize: '1.15rem', lineHeight: 1.3, mb: 1.25 }}>
+      <Box sx={{ p: 2.75, pt: 1.5 }}>
+        <Typography variant="h6" sx={{ fontSize: '1.2rem', lineHeight: 1.3, mb: 1.25 }}>
           {activity.title}
         </Typography>
 
@@ -154,7 +153,7 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
             </Typography>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center">
-            <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.primary }} />
+            <LocationOnOutlinedIcon sx={{ fontSize: 15, color: tokens.teal }} />
             <Typography variant="body2" noWrap>
               {activity.venue}, {activity.city}
             </Typography>
@@ -167,11 +166,12 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
               key={tag}
               variant="caption"
               sx={{
-                px: 1,
-                py: 0.25,
+                px: 1.1,
+                py: 0.3,
                 borderRadius: 1.5,
                 bgcolor: tokens.surfaceSubtle,
-                color: tokens.textMuted,
+                color: tokens.textSecondary,
+                border: `1px solid ${tokens.border}`,
                 fontWeight: 600,
               }}
             >
@@ -180,7 +180,6 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
           ))}
         </Stack>
 
-        {/* Live Countdown Bar */}
         <Grid
           container
           spacing={1}
@@ -188,7 +187,7 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
             p: 1.5,
             mb: 2.25,
             borderRadius: 2.5,
-            bgcolor: tokens.surfaceSubtle,
+            bgcolor: 'rgba(10, 14, 26, 0.55)',
             border: `1px solid ${tokens.border}`,
           }}
         >
@@ -200,9 +199,9 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
           ].map((unit) => (
             <Grid key={unit.label} size={{ xs: 3 }} sx={{ textAlign: 'center' }}>
               <Typography
-                variant="h6"
+                variant="h5"
                 className="tabular-nums mono-code"
-                sx={{ fontWeight: 800, color: tokens.primaryDeep, lineHeight: 1.15 }}
+                sx={{ fontWeight: 800, color: tokens.textPrimary, lineHeight: 1.15 }}
               >
                 {String(unit.value).padStart(2, '0')}
               </Typography>
@@ -220,6 +219,7 @@ function FlagshipMeetupPass({ activity }: { activity: ActivityItem }) {
           fullWidth
           size="large"
           endIcon={<ArrowForwardRoundedIcon />}
+          sx={{ py: 1.3, borderRadius: 2.5 }}
         >
           Reserve Your Spot
         </Button>
@@ -243,48 +243,72 @@ export default function HomePage() {
 
   return (
     <Box>
-      {/* Editorial Hero with Real Flagship Meetup Pass */}
+      {/* EventHub Midnight Hero */}
       <Box
+        className="hero-grid-bg"
         sx={{
-          bgcolor: tokens.surface,
           borderBottom: `1px solid ${tokens.border}`,
-          py: { xs: 6, md: 9 },
+          py: { xs: 7, md: 10 },
         }}
       >
         <Container maxWidth="lg">
           <Grid container spacing={5} alignItems="center">
-            <Grid size={{ xs: 12, md: 7 }}>
+            <Grid size={{ xs: 12, md: 6.5 }}>
+              <Chip
+                label="●  GATHERLY GLOBAL · DEVELOPER NETWORK"
+                size="small"
+                sx={{
+                  mb: 3,
+                  px: 1,
+                  height: 30,
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  bgcolor: tokens.primarySoft,
+                  color: tokens.primaryDeep,
+                  border: `1px solid ${tokens.primarySoftBorder}`,
+                  borderRadius: 999,
+                }}
+              />
+
               <Typography
                 variant="h1"
                 sx={{
-                  fontSize: { xs: '2.35rem', sm: '3.15rem', md: '3.75rem' },
+                  fontSize: { xs: '2.5rem', sm: '3.4rem', md: '4rem' },
                   color: tokens.textPrimary,
-                  maxWidth: '15ch',
+                  maxWidth: '14ch',
                 }}
               >
-                Where engineers gather, learn &amp; build together.
+                Where Top Engineers{' '}
+                <Box component="span" sx={{ color: tokens.primary }}>
+                  Gather &amp;
+                </Box>{' '}
+                <Box component="span" sx={{ color: tokens.teal }}>
+                  Build.
+                </Box>
               </Typography>
+
               <Typography
                 variant="body1"
                 sx={{
-                  mt: 2.5,
-                  fontSize: '1.1rem',
-                  lineHeight: 1.65,
+                  mt: 2.75,
+                  fontSize: '1.08rem',
+                  lineHeight: 1.7,
                   color: tokens.textSecondary,
-                  maxWidth: '54ch',
+                  maxWidth: '50ch',
                 }}
               >
-                Discover high-signal tech meetups, hands-on workshops, and global developer summits — with concurrency-safe QR ticketing, automatic FIFO waitlists, and real-time Q&amp;A.
+                Discover high-signal tech meetups, workshops, and developer conferences across London, Berlin, San Francisco, Tokyo, and beyond — with live Socket.IO discussions and instant SSE notifications.
               </Typography>
 
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 4 }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.75} sx={{ mt: 4 }}>
                 <Button
                   component={Link}
                   href="/activities"
                   variant="contained"
                   size="large"
                   endIcon={<ArrowForwardRoundedIcon />}
-                  sx={{ px: 3, py: 1.35 }}
+                  sx={{ px: 3.5, py: 1.4, borderRadius: 999 }}
                 >
                   Explore Meetups
                 </Button>
@@ -294,42 +318,37 @@ export default function HomePage() {
                   variant="outlined"
                   size="large"
                   startIcon={<AddRoundedIcon />}
-                  sx={{ px: 2.75, py: 1.35 }}
+                  sx={{ px: 3, py: 1.4, borderRadius: 999 }}
                 >
                   Host an Event
                 </Button>
               </Stack>
 
-              <Stack
-                direction="row"
-                flexWrap="wrap"
-                spacing={0}
-                sx={{ mt: 5, gap: 4, pt: 3.5, borderTop: `1px solid ${tokens.border}` }}
-              >
+              <Stack direction="row" flexWrap="wrap" sx={{ mt: 5.5, gap: 4 }}>
                 <Stack direction="row" spacing={1.25} alignItems="center">
                   <PeopleOutlineRoundedIcon sx={{ color: tokens.primary }} />
                   <Box>
                     <Typography variant="h6" className="tabular-nums" fontWeight={800}>
-                      {data?.stats.totalCities ?? 8}+ Cities
+                      2,500+
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Global Tech Hubs
+                      Engineers
                     </Typography>
                   </Box>
                 </Stack>
                 <Stack direction="row" spacing={1.25} alignItems="center">
-                  <CalendarTodayOutlinedIcon sx={{ color: tokens.primary }} />
+                  <CalendarTodayOutlinedIcon sx={{ color: tokens.teal }} />
                   <Box>
                     <Typography variant="h6" className="tabular-nums" fontWeight={800}>
-                      {data?.stats.totalEvents ?? 8} Active
+                      {data?.stats.totalEvents ?? 8}+
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Upcoming Meetups
+                      Active Meetups
                     </Typography>
                   </Box>
                 </Stack>
                 <Stack direction="row" spacing={1.25} alignItems="center">
-                  <BoltRoundedIcon sx={{ color: tokens.primary }} />
+                  <TerminalRoundedIcon sx={{ color: tokens.primaryDeep }} />
                   <Box>
                     <Typography variant="h6" fontWeight={800}>
                       Live
@@ -342,18 +361,18 @@ export default function HomePage() {
               </Stack>
             </Grid>
 
-            <Grid size={{ xs: 12, md: 5 }}>
+            <Grid size={{ xs: 12, md: 5.5 }}>
               {flagship ? (
                 <FlagshipMeetupPass activity={flagship} />
               ) : (
-                <Skeleton variant="rounded" height={480} sx={{ borderRadius: 4 }} />
+                <Skeleton variant="rounded" height={470} sx={{ borderRadius: 4 }} />
               )}
             </Grid>
           </Grid>
         </Container>
       </Box>
 
-      {/* Featured Events Grid */}
+      {/* Hottest Meetups Grid */}
       <Container maxWidth="lg" sx={{ py: { xs: 6, md: 8 } }}>
         <Stack
           direction={{ xs: 'column', sm: 'row' }}
@@ -363,14 +382,27 @@ export default function HomePage() {
           sx={{ mb: 4 }}
         >
           <Box>
-            <Typography variant="h3" sx={{ fontSize: { xs: '1.75rem', md: '2.15rem' } }}>
-              Featured Upcoming Meetups
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mt: 0.5 }}>
-              Curated developer workshops, summits, and architecture nights open for registration.
+            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.75 }}>
+              <LocalFireDepartmentRoundedIcon sx={{ fontSize: 16, color: tokens.rose }} />
+              <Typography
+                variant="caption"
+                sx={{ color: tokens.rose, fontWeight: 800, letterSpacing: '0.1em' }}
+              >
+                TRENDING BY HOT ALGORITHM
+              </Typography>
+            </Stack>
+            <Typography variant="h3" sx={{ fontSize: { xs: '1.85rem', md: '2.25rem' } }}>
+              Hottest Meetups on Gatherly
             </Typography>
           </Box>
-          <Button component={Link} href="/activities" endIcon={<ArrowForwardRoundedIcon />}>
+
+          <Button
+            component={Link}
+            href="/activities"
+            variant="outlined"
+            endIcon={<ArrowForwardRoundedIcon />}
+            sx={{ borderRadius: 999 }}
+          >
             View All Events
           </Button>
         </Stack>
@@ -388,61 +420,6 @@ export default function HomePage() {
                 </Grid>
               ))}
         </Grid>
-
-        {/* Browse by Track & City */}
-        {data && (
-          <Grid container spacing={3} sx={{ mt: 5 }}>
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Paper sx={{ p: 3, borderRadius: 3.5 }}>
-                <Typography variant="h6" sx={{ mb: 2 }}>
-                  Explore by Track
-                </Typography>
-                <Stack direction="row" flexWrap="wrap" gap={1}>
-                  {data.categories.map((cat) => (
-                    <Chip
-                      key={cat.name}
-                      component={Link}
-                      href={`/activities?category=${encodeURIComponent(cat.name)}`}
-                      clickable
-                      label={`${cat.name} (${cat.count})`}
-                      sx={{
-                        bgcolor: tokens.primarySoft,
-                        color: tokens.primaryDeep,
-                        border: `1px solid ${tokens.primarySoftBorder}`,
-                        '&:hover': { bgcolor: tokens.surfaceHover },
-                      }}
-                    />
-                  ))}
-                </Stack>
-              </Paper>
-            </Grid>
-
-            <Grid size={{ xs: 12, md: 6 }}>
-              <Paper sx={{ p: 3, borderRadius: 3.5 }}>
-                <Typography variant="h6" sx={{ mb: 2 }}>
-                  Explore by City
-                </Typography>
-                <Stack direction="row" flexWrap="wrap" gap={1}>
-                  {data.cities.map((city) => (
-                    <Chip
-                      key={city.name}
-                      component={Link}
-                      href={`/activities?city=${encodeURIComponent(city.name)}`}
-                      clickable
-                      variant="outlined"
-                      label={`${city.name} · ${city.count}`}
-                      sx={{
-                        borderColor: tokens.borderStrong,
-                        color: tokens.textPrimary,
-                        '&:hover': { borderColor: tokens.primary, bgcolor: tokens.primarySoft },
-                      }}
-                    />
-                  ))}
-                </Stack>
-              </Paper>
-            </Grid>
-          </Grid>
-        )}
       </Container>
     </Box>
   );
